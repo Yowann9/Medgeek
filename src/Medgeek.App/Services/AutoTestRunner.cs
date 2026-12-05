@@ -142,7 +142,7 @@ public sealed class AutoTestRunner
             var stillThere = PawnIoDriverManager.TemporaryServiceExists();
             var driverFile = Path.Combine(_services.Paths.DriverWorkDirectory, PawnIoDriverManager.DriverFileName);
             Line($"Après fermeture — service temporaire encore présent : {stillThere} ; fichier pilote encore présent : {File.Exists(driverFile)} ");
-            Line($"Après fermeture — PawnIO actif : {PawnIoDriverManager.IsDeviceReachable()} ; PawnIO dans Programmes installés : {PawnIoDriverManager.IsRegisteredAsInstalled()} ; entrée de service : {PawnIoDriverManager.OfficialServiceExists()}");
+            Line("Après fermeture — désinstallation de PawnIO programmée dès la sortie de Medgeek (vérifiée au prochain lancement, voir le journal : « Au démarrage : PawnIO actif = … »).");
         }
 
         Line("FIN DU TEST");

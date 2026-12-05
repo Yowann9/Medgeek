@@ -87,8 +87,15 @@ public sealed class PawnIoDriverManager
 
         try
         {
+            AppLog.Info($"Au démarrage : PawnIO actif = {IsDeviceReachable()}, installé = {IsRegisteredAsInstalled()}, " +
+                        $"installé par Medgeek = {InstalledByMedgeek}.");
+
             // 0. Nettoyage d'un éventuel service temporaire laissé par un plantage précédent
             CleanupStaleTemporaryService();
+
+            // Désinstallation de la session précédente bien terminée : on efface le marqueur
+            if (InstalledByMedgeek && !IsDeviceReachable() && !IsRegisteredAsInstalled())
+                TryDelete(MarkerPath);
 
             // 1. Déjà actif ?
             if (IsDeviceReachable())
@@ -167,10 +174,11 @@ public sealed class PawnIoDriverManager
     {
         try
         {
-            // Installé par Medgeek (cette session ou une précédente) : désinstallation silencieuse
+            // Installé par Medgeek (cette session ou une précédente) : désinstallation silencieuse,
+            // lancée APRÈS la fermeture de Medgeek pour que plus aucun accès au pilote ne le retienne
             if (InstalledByMedgeek)
             {
-                UninstallSilently();
+                ScheduleUninstallAfterExit();
                 return;
             }
 
@@ -242,6 +250,58 @@ public sealed class PawnIoDriverManager
         }
         return p.ExitCode;
     }
+
+    /// <summary>
+    /// Programme la désinstallation de PawnIO dès que Medgeek sera fermé (petit processus PowerShell
+    /// caché qui attend la fin de Medgeek). Constaté sur PC réel : désinstallé pendant que Medgeek
+    /// tourne encore, le pilote reste chargé jusqu'au redémarrage.
+    /// </summary>
+    private void ScheduleUninstallAfterExit()
+    {
+        try
+        {
+            string? uninstaller = null;
+            string cleanup = "";
+            if (File.Exists(SetupPath))
+            {
+                // Copie sur le PC : la clé USB peut être retirée juste après la fermeture
+                Directory.CreateDirectory(_paths.DriverWorkDirectory);
+                var copy = Path.Combine(_paths.DriverWorkDirectory, SetupFileName);
+                File.Copy(SetupPath, copy, overwrite: true);
+                uninstaller = copy;
+                cleanup = $"; Remove-Item -LiteralPath '{Ps(copy)}' -Force -ErrorAction SilentlyContinue";
+            }
+            else
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");
+                if (key?.GetValue("InstallLocation") is string location && File.Exists(Path.Combine(location, "uninstall.exe")))
+                    uninstaller = Path.Combine(location, "uninstall.exe");
+            }
+            if (uninstaller is null)
+            {
+                AppLog.Warn("Désinstalleur de PawnIO introuvable : PawnIO reste installé.");
+                return;
+            }
+
+            var script =
+                $"Wait-Process -Id {Environment.ProcessId} -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; " +
+                $"Start-Process -FilePath '{Ps(uninstaller)}' -ArgumentList '-uninstall','-silent' -Wait -WindowStyle Hidden{cleanup}";
+            var psi = new System.Diagnostics.ProcessStartInfo("powershell.exe",
+                $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"{script}\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            System.Diagnostics.Process.Start(psi);
+            AppLog.Info("Désinstallation de PawnIO programmée après la fermeture de Medgeek.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Programmation de la désinstallation de PawnIO impossible", ex);
+        }
+    }
+
+    private static string Ps(string path) => path.Replace("'", "''");
 
     /// <summary>
     /// Désinstallation silencieuse : par l'installeur de la clé s'il est là, sinon par le
