@@ -11,7 +11,7 @@ namespace Medgeek.App.ViewModels;
 /// <summary>Une ligne de capteur affichée (valeur, min, max, voyant, mini-graphique).</summary>
 public sealed partial class SensorRowViewModel : ObservableObject
 {
-    private readonly RollingHistory _history;
+    private readonly RollingHistory _buffer;
 
     public SensorRowViewModel(SensorReading r, int historyPoints)
     {
@@ -19,7 +19,7 @@ public sealed partial class SensorRowViewModel : ObservableObject
         Name = r.Name;
         Kind = r.Kind;
         KindLabel = Units.KindLabel(r.Kind);
-        _history = new RollingHistory(historyPoints);
+        _buffer = new RollingHistory(historyPoints);
     }
 
     public string Id { get; }
@@ -42,8 +42,8 @@ public sealed partial class SensorRowViewModel : ObservableObject
         Severity = severity;
         if (r.Value is double v)
         {
-            _history.Add(v);
-            History = _history.ToArray();
+            _buffer.Add(v);
+            History = _buffer.ToArray();
         }
     }
 }
