@@ -35,6 +35,19 @@ jobs:
       - name: Publication (exe unique, autonome, win-x64)
         run: dotnet publish src/Medgeek.App/Medgeek.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 
+      # Pilote de capteurs : installeur officiel de PawnIO (GPL, sources : github.com/namazso/PawnIO),
+      # vérifié par empreinte SHA-256 puis placé dans tools\ à côté de l'exe.
+      - name: Pilote de capteurs (PawnIO officiel)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe"
+          $dest = "publish/tools/PawnIO_setup.exe"
+          New-Item -ItemType Directory -Force publish/tools | Out-Null
+          Invoke-WebRequest $url -OutFile $dest
+          $hash = (Get-FileHash $dest -Algorithm SHA256).Hash
+          if ($hash -ne "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032") { throw "Empreinte PawnIO inattendue : $hash" }
+          Write-Host "PawnIO_setup.exe vérifié ($hash)"
+
       - name: Contenu de la clé
         shell: pwsh
         run: |

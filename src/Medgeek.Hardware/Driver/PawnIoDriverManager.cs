@@ -18,6 +18,8 @@ public enum DriverState
     StartedExisting,
     /// <summary>Chargé par Medgeek comme service temporaire (supprimé en sortant).</summary>
     LoadedTemporary,
+    /// <summary>Installé en silence par Medgeek pour la session (désinstallé en sortant).</summary>
+    InstalledForSession,
     /// <summary>Fichier PawnIO.sys absent du dossier tools.</summary>
     MissingFile,
     /// <summary>Windows a refusé de charger le pilote (Intégrité de la mémoire, liste de blocage, politique…).</summary>
@@ -41,6 +43,10 @@ public sealed class PawnIoDriverManager
     /// <summary>Nom du service temporaire créé par Medgeek.</summary>
     public const string TemporaryServiceName = "MedgeekPawnIO";
     public const string DriverFileName = "PawnIO.sys";
+    /// <summary>Installeur officiel de PawnIO, livré dans tools\ par la compilation.</summary>
+    public const string SetupFileName = "PawnIO_setup.exe";
+    /// <summary>Marqueur sur le PC client : « c'est Medgeek qui a installé PawnIO ».</summary>
+    private const string MarkerFileName = "pawnio-installe-par-medgeek.txt";
 
     private const int ERROR_INVALID_IMAGE_HASH = 577;
     private const int ERROR_DRIVER_BLOCKED = 1275;
@@ -62,7 +68,16 @@ public sealed class PawnIoDriverManager
     public string SourceDriverPath => Path.Combine(_paths.ToolsDirectory, DriverFileName);
 
     /// <summary>Vrai si les capteurs bas niveau (CPU, carte mère, RAM) sont accessibles.</summary>
-    public bool IsAvailable => State is DriverState.AlreadyRunning or DriverState.StartedExisting or DriverState.LoadedTemporary;
+    public bool IsAvailable => State is DriverState.AlreadyRunning or DriverState.StartedExisting
+                                       or DriverState.LoadedTemporary or DriverState.InstalledForSession;
+
+    /// <summary>Chemin attendu de l'installeur officiel sur la clé.</summary>
+    public string SetupPath => Path.Combine(_paths.ToolsDirectory, SetupFileName);
+
+    private string MarkerPath => Path.Combine(_paths.MachineDataDirectory, MarkerFileName);
+
+    /// <summary>Vrai si PawnIO a été installé par Medgeek (cette session ou une session interrompue).</summary>
+    private bool InstalledByMedgeek => File.Exists(MarkerPath);
 
     /// <summary>Tente de rendre PawnIO disponible. Ne lève jamais d'exception.</summary>
     public DriverState EnsureLoaded()
@@ -75,9 +90,14 @@ public sealed class PawnIoDriverManager
             // 0. Nettoyage d'un éventuel service temporaire laissé par un plantage précédent
             CleanupStaleTemporaryService();
 
-            // 1. Déjà actif (installé par l'utilisateur ou un autre logiciel) ?
+            // 1. Déjà actif ?
             if (IsDeviceReachable())
-                return Set(DriverState.AlreadyRunning, "PawnIO était déjà actif sur ce PC : utilisé tel quel.");
+            {
+                // Reste d'une session Medgeek interrompue : on le retirera à la fermeture
+                if (InstalledByMedgeek)
+                    return Set(DriverState.InstalledForSession, "Pilote de capteurs actif (sera retiré à la fermeture).");
+                return Set(DriverState.AlreadyRunning, "PawnIO était déjà installé sur ce PC : utilisé tel quel.");
+            }
 
             // 2. Installé mais arrêté ?
             if (NativeServiceApi.ServiceExists(OfficialServiceName))
@@ -87,11 +107,27 @@ public sealed class PawnIoDriverManager
                     return Set(DriverState.StartedExisting, "PawnIO (déjà installé) démarré pour la session.");
             }
 
-            // 3. Chargement temporaire depuis la clé
+            // 3. Installation silencieuse pour la session avec l'installeur officiel (méthode principale)
+            if (File.Exists(SetupPath))
+            {
+                Directory.CreateDirectory(_paths.MachineDataDirectory);
+                File.WriteAllText(MarkerPath, $"Installé par Medgeek le {DateTime.Now:dd/MM/yyyy HH:mm}"); // avant : en cas de plantage
+                var code = RunSetup("-install -silent", TimeSpan.FromSeconds(90));
+                if (IsDeviceReachable())
+                {
+                    AppLog.Info($"PawnIO installé pour la session (code {code}).");
+                    return Set(DriverState.InstalledForSession, "Pilote de capteurs installé pour la session (retiré automatiquement à la fermeture).");
+                }
+                AppLog.Warn($"Installation silencieuse de PawnIO sans effet (code {code}).");
+                if (!NativeServiceApi.ServiceExists(OfficialServiceName)) TryDelete(MarkerPath);
+                if (code is 577 or 1275)
+                    return Set(DriverState.Blocked, BlockedMessage);
+            }
+
+            // 4. Secours : chargement direct du .sys comme service temporaire
             if (!File.Exists(SourceDriverPath))
                 return Set(DriverState.MissingFile,
-                    $"Fichier {DriverFileName} absent du dossier « tools » : températures CPU, ventilateurs et tensions indisponibles. " +
-                    "Voir Paramètres → Pilote de capteurs.");
+                    $"Pilote de capteurs introuvable ({SetupFileName} absent du dossier « tools ») : températures CPU, ventilateurs et tensions indisponibles.");
 
             Directory.CreateDirectory(_paths.DriverWorkDirectory);
             var target = Path.Combine(_paths.DriverWorkDirectory, DriverFileName);
@@ -110,9 +146,7 @@ public sealed class PawnIoDriverManager
         {
             AppLog.Warn("Chargement de PawnIO bloqué par Windows", ex);
             TryRemoveTemporary();
-            return Set(DriverState.Blocked,
-                "Windows bloque le pilote de capteurs (Intégrité de la mémoire, liste de blocage ou politique d'entreprise). " +
-                "Les capteurs GPU, disques et batterie restent disponibles.");
+            return Set(DriverState.Blocked, BlockedMessage);
         }
         catch (Exception ex)
         {
@@ -122,6 +156,10 @@ public sealed class PawnIoDriverManager
         }
     }
 
+    private const string BlockedMessage =
+        "Windows bloque le pilote de capteurs (Intégrité de la mémoire, liste de blocage ou politique d'entreprise). " +
+        "Les capteurs GPU, disques et batterie restent disponibles.";
+
     /// <summary>
     /// Remet le PC dans son état d'origine. À appeler APRÈS avoir fermé la bibliothèque de capteurs.
     /// </summary>
@@ -129,6 +167,13 @@ public sealed class PawnIoDriverManager
     {
         try
         {
+            // Installé par Medgeek (cette session ou une précédente) : désinstallation silencieuse
+            if (InstalledByMedgeek)
+            {
+                UninstallSilently();
+                return;
+            }
+
             switch (State)
             {
                 case DriverState.LoadedTemporary:
@@ -179,6 +224,67 @@ public sealed class PawnIoDriverManager
         else if (p.StartsWith(@"System32\", StringComparison.OrdinalIgnoreCase))
             p = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), p);
         return p;
+    }
+
+    /// <summary>Lance l'installeur officiel (fourni dans tools\) et renvoie son code de sortie.</summary>
+    private int RunSetup(string arguments, TimeSpan timeout)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo(SetupPath, arguments)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        using var p = System.Diagnostics.Process.Start(psi)!;
+        if (!p.WaitForExit((int)timeout.TotalMilliseconds))
+        {
+            try { p.Kill(); } catch { /* déjà terminé */ }
+            return -1;
+        }
+        return p.ExitCode;
+    }
+
+    /// <summary>
+    /// Désinstallation silencieuse : par l'installeur de la clé s'il est là, sinon par le
+    /// désinstalleur enregistré par PawnIO (cas d'une clé retirée avant la fermeture).
+    /// </summary>
+    private void UninstallSilently()
+    {
+        int code;
+        if (File.Exists(SetupPath))
+        {
+            code = RunSetup("-uninstall -silent", TimeSpan.FromSeconds(90));
+        }
+        else
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");
+            var location = key?.GetValue("InstallLocation") as string;
+            var uninstaller = location is null ? null : Path.Combine(location, "uninstall.exe");
+            if (uninstaller is null || !File.Exists(uninstaller))
+            {
+                AppLog.Warn("Désinstalleur de PawnIO introuvable : PawnIO reste installé.");
+                return;
+            }
+            var psi = new System.Diagnostics.ProcessStartInfo(uninstaller, "-uninstall -silent") { UseShellExecute = false, CreateNoWindow = true };
+            using var p = System.Diagnostics.Process.Start(psi)!;
+            p.WaitForExit(90_000);
+            code = p.HasExited ? p.ExitCode : -1;
+        }
+
+        var gone = !NativeServiceApi.ServiceExists(OfficialServiceName);
+        AppLog.Info($"Désinstallation de PawnIO : code {code}, service supprimé : {gone}.");
+        if (gone) TryDelete(MarkerPath);
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); } catch { /* sans importance */ }
+    }
+
+    /// <summary>Vrai si le service PawnIO (installation officielle) existe (contrôle après fermeture).</summary>
+    public static bool OfficialServiceExists()
+    {
+        try { return NativeServiceApi.ServiceExists(OfficialServiceName); }
+        catch { return false; }
     }
 
     private DriverState Set(DriverState state, string message)

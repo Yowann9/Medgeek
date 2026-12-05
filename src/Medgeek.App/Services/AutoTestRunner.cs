@@ -53,7 +53,7 @@ public sealed class AutoTestRunner
         Line($"Version Medgeek : {_main.Version}");
         Line($"Dossier de l'exe : {_services.Paths.BaseDirectory}");
         Line($"Pilote de capteurs : {_services.Driver.State} — {_services.Driver.StatusMessage}");
-        Line($"Fichier pilote présent sur la clé : {File.Exists(_services.Driver.SourceDriverPath)}");
+        Line($"Installeur pilote présent sur la clé : {File.Exists(_services.Driver.SetupPath)}");
         Line("");
 
         // Agrandit la fenêtre pour que les captures montrent les pages entières
@@ -113,7 +113,7 @@ public sealed class AutoTestRunner
             _services.Dispose();
             var stillThere = PawnIoDriverManager.TemporaryServiceExists();
             var driverFile = Path.Combine(_services.Paths.DriverWorkDirectory, PawnIoDriverManager.DriverFileName);
-            Line($"Après fermeture — service temporaire encore présent : {stillThere} ; fichier pilote encore présent : {File.Exists(driverFile)}");
+            Line($"Après fermeture — service temporaire encore présent : {stillThere} ; fichier pilote encore présent : {File.Exists(driverFile)} ; PawnIO (installation) encore présent : {PawnIoDriverManager.OfficialServiceExists()}");
         }
 
         Line("FIN DU TEST");
