@@ -68,6 +68,34 @@ public sealed class AutoTestRunner
             await WaitUntil(() => _main.Hub.HasData, TimeSpan.FromSeconds(20));
             await Task.Delay(6000);
 
+            // Diagnostic complet (lecture seule) + rapport PDF
+            try
+            {
+                var diag = await _main.Diagnostic.RunForAutoTestAsync(OutputDirectory);
+                if (diag is null)
+                {
+                    Line("Diagnostic : AUCUN résultat. " + _main.Diagnostic.Message);
+                }
+                else
+                {
+                    Line($"Diagnostic : score {diag.Score}/100, {diag.Problems.Count} problème(s), durée {(diag.FinishedAt - diag.StartedAt).TotalSeconds:0} s");
+                    var sb = new StringBuilder();
+                    foreach (var s in diag.Sections)
+                    {
+                        sb.AppendLine($"== {s.Title} [{s.Worst}]{(s.Completed ? "" : " (NON VÉRIFIÉ)")}");
+                        foreach (var f in s.Findings)
+                            sb.AppendLine($"  [{f.Severity}] {f.Title} | {f.Detail} | {f.Suggestion}");
+                    }
+                    File.WriteAllText(Path.Combine(OutputDirectory, "diagnostic.txt"), sb.ToString(), Encoding.UTF8);
+                    Line($"Rapport PDF : {File.Exists(Path.Combine(OutputDirectory, "rapport-diagnostic.pdf"))}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Line($"Diagnostic ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : diagnostic", ex);
+            }
+
             int index = 1;
             foreach (var item in _main.Items)
             {

@@ -14,7 +14,7 @@ logiciels, stress tests et rapport client — dans une seule application portabl
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Squelette, navigation, Composants & capteurs temps réel | ✅ livré |
-| 2 | Diagnostic + rapport PDF | à venir |
+| 2 | Diagnostic + rapport PDF | ✅ livré |
 | 3 | Nettoyage + installation de logiciels | à venir |
 | 4 | Debloat (avec annulation) | à venir |
 | 5 | Anti-adware | à venir |
@@ -46,7 +46,9 @@ possible après le retrait de la clé.
 
 ```
 src/Medgeek.Core       logique pure (modèles, seuils, réglages, mise en forme) — testée
-src/Medgeek.Hardware   WMI, capteurs (LibreHardwareMonitorLib), pilote PawnIO temporaire
+src/Medgeek.Hardware   WMI, capteurs (LibreHardwareMonitorLib + API GPU de Windows), pilote PawnIO temporaire
+src/Medgeek.Diagnostic contrôles en lecture seule (Windows, disques, écrans bleus, journaux, pilotes, démarrage, sécurité, matériel) + SFC/DISM
+src/Medgeek.Reporting  rapports PDF clients (QuestPDF)
 src/Medgeek.App        interface WPF (MVVM, CommunityToolkit.Mvvm)
 tests/Medgeek.Core.Tests
 ```

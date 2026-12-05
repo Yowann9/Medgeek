@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module Diagnostic : contrôles en lecture seule de l'état de Windows et du matériel -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>Medgeek.Diagnostic</RootNamespace>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- System.Diagnostics.EventLog : MIT (Microsoft) — lecture des journaux d'événements -->
+    <PackageReference Include="System.Diagnostics.EventLog" Version="8.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Medgeek.Core\Medgeek.Core.csproj" />
+    <ProjectReference Include="..\Medgeek.Hardware\Medgeek.Hardware.csproj" />
+  </ItemGroup>
+</Project>

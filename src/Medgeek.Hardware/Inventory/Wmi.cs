@@ -4,7 +4,7 @@ using System.Management;
 namespace Medgeek.Hardware.Inventory;
 
 /// <summary>Petits utilitaires pour lire WMI sans faire planter l'appli sur une propriété absente.</summary>
-internal static class Wmi
+public static class Wmi
 {
     public const string Cimv2 = @"root\cimv2";
     public const string RootWmi = @"root\wmi";

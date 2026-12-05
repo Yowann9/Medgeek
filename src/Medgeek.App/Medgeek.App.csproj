@@ -38,5 +38,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Medgeek.Core\Medgeek.Core.csproj" />
     <ProjectReference Include="..\Medgeek.Hardware\Medgeek.Hardware.csproj" />
+    <ProjectReference Include="..\Medgeek.Diagnostic\Medgeek.Diagnostic.csproj" />
+    <ProjectReference Include="..\Medgeek.Reporting\Medgeek.Reporting.csproj" />
   </ItemGroup>
 </Project>

@@ -19,6 +19,16 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Mode « rapport d'exemple » (utilisé par la compilation automatique pour vérifier le PDF)
+        var sampleIdx = Array.FindIndex(e.Args, a => a.Equals("--sample-report", StringComparison.OrdinalIgnoreCase));
+        if (sampleIdx >= 0)
+        {
+            var output = sampleIdx + 1 < e.Args.Length ? e.Args[sampleIdx + 1] : "rapport-exemple.pdf";
+            try { SampleReport.Write(output); Shutdown(0); }
+            catch (Exception ex) { File.WriteAllText(output + ".erreur.txt", ex.ToString()); Shutdown(1); }
+            return;
+        }
+
         // Affichage des nombres et dates à la française, quel que soit le Windows du client
         var fr = CultureInfo.GetCultureInfo("fr-FR");
         CultureInfo.DefaultThreadCurrentCulture = fr;

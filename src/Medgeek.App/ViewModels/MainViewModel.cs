@@ -36,12 +36,12 @@ public sealed partial class MainViewModel : ObservableObject
         _services = services;
         Hub = new SensorHub(services);
         Components = new ComponentsViewModel(services);
+        Diagnostic = new DiagnosticViewModel(services, Components);
 
         Items =
         [
             new("Accueil", "", () => new HomeViewModel(Hub, Components)),
-            new("Diagnostic", "", () => Placeholder("Diagnostic",
-                "Scan complet : Windows, disques SMART, écrans bleus, journaux, pilotes, démarrage, sécurité, batterie, intégrité. Score de santé et rapport PDF.", "Étape 2"), "Étape 2"),
+            new("Diagnostic", "", () => Diagnostic),
             new("Composants", "", () => Components),
             new("Capteurs", "", () => new SensorsViewModel(Hub)),
             new("Nettoyage", "", () => Placeholder("Nettoyage",
@@ -66,6 +66,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public SensorHub Hub { get; }
     public ComponentsViewModel Components { get; }
+    public DiagnosticViewModel Diagnostic { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 

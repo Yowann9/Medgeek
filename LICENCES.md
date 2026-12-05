@@ -10,6 +10,8 @@ Toutes les fonctions sont réimplémentées à partir des API Windows et des bib
 | [PawnIO](https://github.com/namazso/PawnIO) 2.2.0 (installeur officiel) | Accès bas niveau aux capteurs (MSR, SMBus, Super I/O, SMU) | GNU GPL avec exception pour les programmes indépendants communiquant uniquement par IOCTL | Pas lié à Medgeek : l'installeur officiel non modifié (`PawnIO_setup.exe`, empreinte SHA-256 vérifiée) est livré dans `tools/`, exécuté en silence pour la session puis désinstallé. Medgeek ne communique avec le pilote que par IOCTL (via LibreHardwareMonitorLib). Sources : lien ci-contre. |
 | [System.Management](https://www.nuget.org/packages/System.Management) 10.x | Requêtes WMI / CIM | MIT (Microsoft) | Bibliothèque non modifiée (dépendance de LibreHardwareMonitorLib). |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) 8.3.2 | Base MVVM | MIT (.NET Foundation) | Bibliothèque non modifiée. |
+| [QuestPDF](https://www.questpdf.com) 2024.12.3 | Rapports PDF | QuestPDF Community License (gratuite pour les entreprises sous 1 M$ de chiffre d'affaires annuel — CLIC 58 est éligible) | Bibliothèque non modifiée. |
+| [System.Diagnostics.EventLog](https://www.nuget.org/packages/System.Diagnostics.EventLog) 8.0.1 | Lecture des journaux d'événements | MIT (Microsoft) | Bibliothèque non modifiée. |
 | [xUnit](https://github.com/xunit/xunit) 2.9.2 | Tests unitaires (non livré) | Apache 2.0 | Outil de développement uniquement. |
 | [Microsoft.NET.Test.Sdk](https://github.com/microsoft/vstest) | Tests unitaires (non livré) | MIT | Outil de développement uniquement. |
 | .NET 8 / WPF | Environnement d'exécution, embarqué dans l'exe | MIT | Publication autonome. |
@@ -18,5 +20,4 @@ Toutes les fonctions sont réimplémentées à partir des API Windows et des bib
 
 | Composant | Étape | Licence |
 |---|---|---|
-| [QuestPDF](https://www.questpdf.com) | 2 — rapports PDF | Community License (gratuite sous 1 M$ de chiffre d'affaires annuel ; CLIC 58 est éligible) |
 | [ComputeSharp](https://github.com/Sergio0694/ComputeSharp) | 6 — stress test GPU | MIT |

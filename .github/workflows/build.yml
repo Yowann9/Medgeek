@@ -48,6 +48,14 @@ jobs:
           if ($hash -ne "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032") { throw "Empreinte PawnIO inattendue : $hash" }
           Write-Host "PawnIO_setup.exe vérifié ($hash)"
 
+      # Rapport PDF d'exemple : vérifie que la génération fonctionne et permet de relire la mise en page
+      - name: Rapport PDF d'exemple
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish/Medgeek.exe -ArgumentList "--sample-report", "$PWD/rapport-exemple.pdf" -Wait -PassThru
+          if (-not (Test-Path rapport-exemple.pdf)) { Get-Content rapport-exemple.pdf.erreur.txt -ErrorAction SilentlyContinue; throw "PDF d'exemple non généré (code $($p.ExitCode))" }
+          Write-Host ("PDF d'exemple : {0:N0} octets" -f (Get-Item rapport-exemple.pdf).Length)
+
       - name: Contenu de la clé
         shell: pwsh
         run: |
@@ -76,5 +84,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Medgeek build ${{ github.run_number }}
           body: "Compilation automatique de ${{ github.sha }}"
-          files: Medgeek-win-x64.zip
+          files: |
+            Medgeek-win-x64.zip
+            rapport-exemple.pdf
           make_latest: true
