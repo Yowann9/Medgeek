@@ -115,6 +115,9 @@ public sealed partial class SensorHub : ObservableObject
 
         foreach (var r in readings)
         {
+            if (!_rows.TryGetValue(r.Id, out var row) && r.Value is null)
+                continue; // capteur muet (ex. CPU sans pilote) : affiché seulement quand il mesure quelque chose
+
             if (!_groups.TryGetValue(r.HardwareName, out var group))
             {
                 group = new HardwareGroupViewModel(r.HardwareName, r.Category);
@@ -122,7 +125,7 @@ public sealed partial class SensorHub : ObservableObject
                 Groups.Add(group);
             }
 
-            if (!_rows.TryGetValue(r.Id, out var row))
+            if (row is null)
             {
                 row = new SensorRowViewModel(r, points) { IsVisible = Matches(r.Kind) };
                 _rows[r.Id] = row;
@@ -157,7 +160,7 @@ public sealed partial class SensorHub : ObservableObject
     private static int Compare(SensorRowViewModel a, SensorRowViewModel b)
     {
         var k = ((int)a.Kind).CompareTo((int)b.Kind);
-        return k != 0 ? k : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+        return k != 0 ? k : SensorText.NaturalCompare(a.Name, b.Name);
     }
 
     private bool Matches(SensorKind kind) => _filter is null || _filter == kind;

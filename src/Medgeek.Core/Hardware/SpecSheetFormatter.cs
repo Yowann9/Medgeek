@@ -19,7 +19,7 @@ public static class SpecSheetFormatter
 
         if (sheet.System is { } sys)
         {
-            var model = Join(sys.Manufacturer, sys.Model);
+            var model = HardwareNames.MachineTitle(sys, sheet.Board);
             if (!string.IsNullOrWhiteSpace(model)) Line(sb, "Ordinateur", model);
             if (!forResale && !string.IsNullOrWhiteSpace(sys.ComputerName)) Line(sb, "Nom du PC", sys.ComputerName);
             Line(sb, "Système", $"{sys.OsName} {sys.OsVersion} (build {sys.OsBuild})".Trim());
@@ -33,9 +33,9 @@ public static class SpecSheetFormatter
 
         if (sheet.Board is { } b)
         {
-            Line(sb, "Carte mère", Join(b.Manufacturer, b.Product));
+            Line(sb, "Carte mère", Join(HardwareNames.ShortVendor(b.Manufacturer), HardwareNames.CleanBoardProduct(b.Product)));
             var biosDate = b.BiosDate is { } d ? $" du {d:dd/MM/yyyy}" : "";
-            Line(sb, "BIOS", $"{Join(b.BiosVendor, b.BiosVersion)}{biosDate}");
+            Line(sb, "BIOS", $"{Join(HardwareNames.ShortVendor(b.BiosVendor), b.BiosVersion)}{biosDate}");
         }
 
         if (sheet.Memory.Count > 0)

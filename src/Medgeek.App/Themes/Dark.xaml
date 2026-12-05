@@ -234,6 +234,8 @@
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
     <Style x:Key="NavItem" TargetType="ListBoxItem">
+        <!-- Sans cette ligne, WPF reprend la couleur de texte système (noire) : illisible sur fond sombre -->
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Margin" Value="0,1" />
         <Setter Property="Template">

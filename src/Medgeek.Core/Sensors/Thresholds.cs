@@ -60,6 +60,10 @@ public sealed class ThresholdEvaluator
         if (reading.Value is not double v || double.IsNaN(v))
             return Severity.Unknown;
 
+        // Une limite (seuil SMART…) n'est pas une mesure : jamais d'alerte
+        if (SensorText.IsLimit(reading.Name))
+            return Severity.Info;
+
         var rule = FindRule(reading);
         if (rule is null)
             return Severity.Ok;
@@ -90,5 +94,7 @@ public sealed class ThresholdEvaluator
         new() { Category = HardwareCategory.Battery, Kind = SensorKind.Temperature, Warning = 45, Critical = 55 },
         // Usure SSD (niveau de vie restante, en %) : bas = mauvais
         new() { Category = HardwareCategory.Storage, Kind = SensorKind.Level, NameContains = "Available Spare", Warning = 20, Critical = 10, LowerIsWorse = true },
+        // Durée de vie restante du SSD (%) : bas = mauvais
+        new() { Category = HardwareCategory.Storage, Kind = SensorKind.Level, NameContains = "Life", Warning = 30, Critical = 10, LowerIsWorse = true },
     ];
 }

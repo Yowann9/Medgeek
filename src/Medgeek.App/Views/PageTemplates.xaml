@@ -6,6 +6,7 @@
 
     <!-- Puce de filtre dans une ListBox horizontale -->
     <Style x:Key="ChipItem" TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Margin" Value="0,0,6,6" />
         <Setter Property="Template">

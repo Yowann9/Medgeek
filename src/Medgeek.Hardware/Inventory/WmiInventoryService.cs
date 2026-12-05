@@ -104,8 +104,8 @@ public sealed class WmiInventoryService
     private static List<MemoryModule> ReadMemory(List<string> errors) =>
         Wmi.Query(Wmi.Cimv2, "SELECT DeviceLocator, BankLabel, Manufacturer, PartNumber, Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType FROM Win32_PhysicalMemory", errors)
             .Select(m => new MemoryModule(
-                FirstNonEmpty(m.Str("DeviceLocator"), m.Str("BankLabel")),
-                m.Str("Manufacturer"),
+                HardwareNames.MemorySlot(m.Str("DeviceLocator"), m.Str("BankLabel")),
+                HardwareNames.MemoryVendor(m.Str("Manufacturer"), m.Str("PartNumber")),
                 m.Str("PartNumber"),
                 m.Long("Capacity"),
                 m.Int("Speed"),

@@ -119,11 +119,11 @@ public sealed partial class ComponentsViewModel : ObservableObject
 
         if (s.System is { } sys)
         {
-            Headline = SpecSheetFormatter.Join(sys.Manufacturer, sys.Model);
+            Headline = HardwareNames.MachineTitle(sys, s.Board);
             Subline = $"{sys.OsName} {sys.OsVersion} · {sys.ComputerName}";
             Sections.Add(new InfoSection("", "Système",
             [
-                new("Ordinateur", SpecSheetFormatter.Join(sys.Manufacturer, sys.Model)),
+                new("Ordinateur", HardwareNames.MachineTitle(sys, s.Board)),
                 new("Nom du PC", sys.ComputerName),
                 new("Windows", $"{sys.OsName} {sys.OsVersion}"),
                 new("Build", sys.OsBuild),
@@ -145,9 +145,9 @@ public sealed partial class ComponentsViewModel : ObservableObject
         if (s.Board is { } bd)
             Sections.Add(new InfoSection("", "Carte mère et BIOS",
             [
-                new("Carte mère", SpecSheetFormatter.Join(bd.Manufacturer, bd.Product)),
+                new("Carte mère", SpecSheetFormatter.Join(HardwareNames.ShortVendor(bd.Manufacturer), HardwareNames.CleanBoardProduct(bd.Product))),
                 new("Révision", bd.Version),
-                new("BIOS", SpecSheetFormatter.Join(bd.BiosVendor, bd.BiosVersion)),
+                new("BIOS", SpecSheetFormatter.Join(HardwareNames.ShortVendor(bd.BiosVendor), bd.BiosVersion)),
                 new("Date du BIOS", bd.BiosDate?.ToString("dd/MM/yyyy") ?? "—"),
             ]));
 

@@ -101,7 +101,8 @@ public class SpecSheetTests
         Assert.Contains("Mémoire vive : 16 Go DDR4 3200 MT/s (2 × 8 Go)", text);
         Assert.Contains("Carte graphique : NVIDIA GeForce RTX 3060 (12 Go)", text);
         Assert.Contains("Stockage : Samsung SSD 980 1TB 931,5 Go — SSD NVMe", text);
-        Assert.Contains("BIOS : American Megatrends 3607 du 01/03/2024", text);
+        Assert.Contains("BIOS : AMI 3607 du 01/03/2024", text);
+        Assert.Contains("Carte mère : ASUS TUF GAMING B550-PLUS", text);
         Assert.Contains("Nom du PC : PC-CLIENT", text);
     }
 

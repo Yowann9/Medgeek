@@ -18,6 +18,7 @@ public sealed class LhmSensorService : IDisposable
     private Computer? _computer;
     private CancellationTokenSource? _cts;
     private Task? _loop;
+    private readonly D3dkmtGpuSensors _gpuWindows = new();
 
     /// <summary>Nouvelle série de lectures disponible.</summary>
     public event Action<IReadOnlyList<SensorReading>>? Updated;
@@ -110,6 +111,13 @@ public sealed class LhmSensorService : IDisposable
             }
         }
 
+        // Complément : capteurs GPU fournis par Windows pour les cartes que LHM ne lit pas
+        var gpusWithTemperature = readings
+            .Where(r => r.Category == HardwareCategory.Gpu && r.Kind == SensorKind.Temperature && r.Value is not null)
+            .Select(r => r.HardwareName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _gpuWindows.Collect(gpusWithTemperature, readings);
+
         Hardware = hardware;
         return readings;
     }
@@ -131,9 +139,9 @@ public sealed class LhmSensorService : IDisposable
                 category,
                 s.Name,
                 kind,
-                ToDouble(s.Value),
-                ToDouble(s.Min),
-                ToDouble(s.Max)));
+                SensorText.Normalize(kind, ToDouble(s.Value)),
+                SensorText.Normalize(kind, ToDouble(s.Min)),
+                SensorText.Normalize(kind, ToDouble(s.Max))));
         }
     }
 
@@ -183,6 +191,7 @@ public sealed class LhmSensorService : IDisposable
         }
         try { loop?.Wait(TimeSpan.FromSeconds(5)); } catch { /* annulation */ }
         try { _computer?.Close(); } catch (Exception ex) { AppLog.Warn("Fermeture des capteurs", ex); }
+        try { _gpuWindows.Dispose(); } catch { /* sans importance */ }
         _computer = null;
     }
 
