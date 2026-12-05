@@ -1,0 +1,18 @@
+# Compilation .NET
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+
+# Données locales (jamais dans le dépôt)
+settings.json
+logs/
+Clients/
+*.log
+
+# Pilote : fourni séparément (voir packaging/tools/LISEZMOI.txt)
+*.sys

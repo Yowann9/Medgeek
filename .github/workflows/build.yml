@@ -1,0 +1,47 @@
+# Compilation automatique sur un serveur Windows de GitHub à chaque envoi de code.
+# Résultat : Medgeek.exe (fichier unique, portable) téléchargeable dans l'onglet "Actions".
+name: Compilation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v4
+
+      - name: Installation de .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restauration des bibliothèques
+        run: dotnet restore Medgeek.sln
+
+      - name: Compilation
+        run: dotnet build Medgeek.sln -c Release --no-restore
+
+      - name: Tests unitaires
+        run: dotnet test tests/Medgeek.Core.Tests/Medgeek.Core.Tests.csproj -c Release --no-build --logger "console;verbosity=normal"
+
+      - name: Publication (exe unique, autonome, win-x64)
+        run: dotnet publish src/Medgeek.App/Medgeek.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+
+      - name: Contenu de la clé
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse publish | Select-Object FullName, Length | Format-Table -AutoSize
+          $size = (Get-Item publish/Medgeek.exe).Length / 1MB
+          Write-Host ("Taille de Medgeek.exe : {0:N1} Mo" -f $size)
+
+      - name: Mise à disposition de Medgeek.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: Medgeek-win-x64
+          path: publish/
+          retention-days: 30

@@ -1,0 +1,54 @@
+# Medgeek
+
+Boîte à outils de maintenance Windows tout-en-un pour les interventions de **CLIC 58** :
+diagnostic, fiche matérielle et capteurs, nettoyage, debloat, anti-adware, installation de
+logiciels, stress tests et rapport client — dans une seule application portable.
+
+- C# / .NET 8, interface WPF (thème sombre)
+- Un seul `Medgeek.exe`, autonome, lançable depuis une clé USB sans installation
+- Droits administrateur requis (manifeste `requireAdministrator`)
+- Windows 10 22H2 et Windows 11 (x64)
+
+## Avancement
+
+| Étape | Contenu | État |
+|---|---|---|
+| 1 | Squelette, navigation, Composants & capteurs temps réel | ✅ livré |
+| 2 | Diagnostic + rapport PDF | à venir |
+| 3 | Nettoyage + installation de logiciels | à venir |
+| 4 | Debloat (avec annulation) | à venir |
+| 5 | Anti-adware | à venir |
+| 6 | Stress tests | à venir |
+| 7 | Assistant « Intervention complète », finitions | à venir |
+
+## Récupérer l'exe
+
+Chaque envoi sur `main` déclenche une compilation sur un serveur Windows de GitHub :
+onglet **Actions** → dernière exécution « Compilation » → artefact **Medgeek-win-x64**.
+
+Guide de test de l'étape en cours : [docs/TESTER-ETAPE-1.md](docs/TESTER-ETAPE-1.md).
+
+## Organisation de la clé USB
+
+```
+Medgeek.exe
+settings.json        (créé au premier lancement : coordonnées, seuils…)
+tools/PawnIO.sys     (pilote de capteurs, voir tools/LISEZMOI.txt)
+logs/                (journal technique)
+Clients/             (dossiers d'intervention — à partir de l'étape 2)
+```
+
+Sur le PC du client, Medgeek n'écrit que dans `C:\ProgramData\Medgeek\` (pilote temporaire,
+puis sauvegardes et quarantaine dans les étapes suivantes), pour que toute restauration reste
+possible après le retrait de la clé.
+
+## Structure du code
+
+```
+src/Medgeek.Core       logique pure (modèles, seuils, réglages, mise en forme) — testée
+src/Medgeek.Hardware   WMI, capteurs (LibreHardwareMonitorLib), pilote PawnIO temporaire
+src/Medgeek.App        interface WPF (MVVM, CommunityToolkit.Mvvm)
+tests/Medgeek.Core.Tests
+```
+
+Licences des composants : [LICENCES.md](LICENCES.md).

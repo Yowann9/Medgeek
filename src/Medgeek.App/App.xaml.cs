@@ -1,0 +1,101 @@
+using System.Globalization;
+using System.Security.Principal;
+using System.Windows;
+using System.Windows.Threading;
+using Medgeek.App.Services;
+using Medgeek.App.ViewModels;
+using Medgeek.Core;
+using Medgeek.Core.Logging;
+using Medgeek.Core.Settings;
+
+namespace Medgeek.App;
+
+public partial class App : Application
+{
+    private AppServices? _services;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Affichage des nombres et dates à la française, quel que soit le Windows du client
+        var fr = CultureInfo.GetCultureInfo("fr-FR");
+        CultureInfo.DefaultThreadCurrentCulture = fr;
+        CultureInfo.DefaultThreadCurrentUICulture = fr;
+        Thread.CurrentThread.CurrentCulture = fr;
+        Thread.CurrentThread.CurrentUICulture = fr;
+
+        var paths = AppPaths.Default();
+        AppLog.Initialize(Path.Combine(paths.LogsDirectory, $"medgeek-{DateTime.Now:yyyy-MM-dd}.log"));
+        AppLog.Info($"Démarrage de Medgeek sur {Environment.MachineName} ({Environment.OSVersion})");
+
+        // Filets de sécurité : une erreur ne doit jamais fermer l'appli sans prévenir
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppLog.Error("Tâche en erreur non observée", args.Exception);
+            args.SetObserved();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            AppLog.Error("Erreur fatale", args.ExceptionObject as Exception);
+            _services?.Dispose(); // retirer le pilote même en cas de crash
+        };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => _services?.Dispose();
+
+        if (!IsAdministrator())
+        {
+            MessageBox.Show("Medgeek doit être lancé en tant qu'administrateur.\nCertaines fonctions seront indisponibles.",
+                "Medgeek", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        var settings = SettingsStore.Load(paths.SettingsFile);
+        _services = new AppServices(paths, settings);
+
+        var main = new MainViewModel(_services);
+        var window = new MainWindow { DataContext = main };
+        MainWindow = window;
+        window.Show();
+
+        // Chargement du pilote puis démarrage des capteurs, sans bloquer l'interface
+        try
+        {
+            if (settings.AutoLoadSensorDriver)
+                await Task.Run(() => _services.Driver.EnsureLoaded());
+            main.RefreshDriverState();
+            _services.Sensors.Start(settings.SensorRefreshMs);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Initialisation des capteurs", ex);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        AppLog.Info("Fermeture de Medgeek : remise en état du PC.");
+        _services?.Dispose();
+        base.OnExit(e);
+    }
+
+    /// <summary>Fermeture de session Windows : on nettoie aussi.</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        _services?.Dispose();
+        base.OnSessionEnding(e);
+    }
+
+    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        AppLog.Error("Erreur dans l'interface", e.Exception);
+        MessageBox.Show($"Une erreur est survenue, l'application continue :\n\n{e.Exception.Message}",
+            "Medgeek", MessageBoxButton.OK, MessageBoxImage.Error);
+        e.Handled = true;
+    }
+
+    private static bool IsAdministrator()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+}

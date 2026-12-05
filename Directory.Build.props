@@ -1,0 +1,16 @@
+<Project>
+  <!-- Réglages communs à tous les projets de la solution Medgeek -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Company>CLIC 58</Company>
+    <Product>Medgeek</Product>
+    <Version>0.1.0</Version>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <!-- Permet de compiler les projets Windows depuis une autre plateforme (Linux) -->
+  <PropertyGroup Condition="$(TargetFramework.Contains('-windows'))">
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>

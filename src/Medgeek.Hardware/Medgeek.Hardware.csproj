@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Accès au matériel : inventaire WMI, capteurs, pilote temporaire -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>Medgeek.Hardware</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- LibreHardwareMonitorLib : MPL 2.0 — capteurs via PawnIO, NVAPI, ADL, SMART… -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- System.Management : MIT (Microsoft) — requêtes WMI / CIM -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Medgeek.Core\Medgeek.Core.csproj" />
+  </ItemGroup>
+</Project>

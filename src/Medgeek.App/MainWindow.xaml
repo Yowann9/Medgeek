@@ -1,0 +1,80 @@
+<Window x:Class="Medgeek.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Medgeek.App.ViewModels"
+        Title="Medgeek — CLIC 58"
+        Width="1360" Height="860" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Views/PageTemplates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="232" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Menu latéral ===== -->
+        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="12,16">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,22">
+                    <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource AccentBrush}">
+                        <TextBlock Text="&#xE95E;" Style="{StaticResource Icon}" Foreground="#06201C"
+                                   HorizontalAlignment="Center" FontSize="18" />
+                    </Border>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Medgeek" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="par CLIC 58" Style="{StaticResource Muted}" FontSize="12" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Bottom" Margin="8,10,0,0" Style="{StaticResource Muted}" FontSize="12"
+                           Text="{Binding Version, StringFormat='Version {0}'}" />
+
+                <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                         Style="{StaticResource NavList}" ItemContainerStyle="{StaticResource NavItem}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:NavItem}">
+                            <DockPanel>
+                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Width="26" />
+                                <Border DockPanel.Dock="Right" CornerRadius="6" Padding="6,1" Background="{StaticResource BgBrush}"
+                                        Visibility="{Binding Badge, Converter={StaticResource EmptyCollapsed}}">
+                                    <TextBlock Text="{Binding Badge}" FontSize="11" Style="{StaticResource Muted}" />
+                                </Border>
+                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== Contenu ===== -->
+        <DockPanel Grid.Column="1">
+            <!-- Bandeau d'alerte pilote de capteurs -->
+            <Border DockPanel.Dock="Top" Background="#2A2111" BorderBrush="{StaticResource WarnBrush}" BorderThickness="0,0,0,1"
+                    Padding="20,10" Visibility="{Binding ShowDriverBanner, Converter={StaticResource BoolVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Régler" Command="{Binding OpenSettingsCommand}" Margin="12,0,0,0" />
+                    <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource WarnBrush}" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding DriverMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <ContentControl Content="{Binding CurrentPage}" Margin="28,22,20,10" Focusable="False" />
+        </DockPanel>
+    </Grid>
+</Window>

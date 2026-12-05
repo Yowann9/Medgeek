@@ -1,0 +1,18 @@
+Dossier « tools » de Medgeek
+============================
+
+Placez ici PawnIO.sys, le pilote qui donne accès aux capteurs bas niveau
+(températures et puissance CPU, ventilateurs, tensions, mémoire).
+
+Comment l'obtenir (une seule fois, sur le PC de l'atelier) :
+  1. Installer PawnIO :     winget install namazso.PawnIO
+     (ou depuis https://pawnio.eu)
+  2. Lancer Medgeek → Paramètres → « Importer le pilote depuis ce PC ».
+     Medgeek copie PawnIO.sys ici, sur la clé.
+
+Sur les PC des clients, Medgeek charge ce pilote le temps de la session puis
+le retire à la fermeture : rien n'est installé chez le client.
+
+PawnIO : © namazso — licence GNU GPL avec exception pour les programmes qui
+communiquent avec lui uniquement par son interface IOCTL (cas de Medgeek).
+Sources : https://github.com/namazso/PawnIO
