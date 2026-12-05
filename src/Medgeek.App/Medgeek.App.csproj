@@ -2,7 +2,8 @@
   <!-- Interface WPF de Medgeek -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- TFM Windows 10 2004+ : donne aussi accès aux API WinRT (AppX, etc.) -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>Medgeek.App</RootNamespace>
     <AssemblyName>Medgeek</AssemblyName>
