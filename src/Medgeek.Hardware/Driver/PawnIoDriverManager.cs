@@ -228,6 +228,13 @@ public sealed class PawnIoDriverManager
     private static extern SafeFileHandle CreateFile(string fileName, uint desiredAccess, uint shareMode,
         IntPtr securityAttributes, uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
 
+    /// <summary>Vrai si le service temporaire de Medgeek existe encore (contrôle après fermeture).</summary>
+    public static bool TemporaryServiceExists()
+    {
+        try { return NativeServiceApi.ServiceExists(TemporaryServiceName); }
+        catch { return false; }
+    }
+
     /// <summary>Vrai si le périphérique exposé par le pilote PawnIO répond.</summary>
     public static bool IsDeviceReachable()
     {

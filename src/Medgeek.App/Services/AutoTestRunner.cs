@@ -1,0 +1,222 @@
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Medgeek.App.ViewModels;
+using Medgeek.Core.Formatting;
+using Medgeek.Core.Hardware;
+using Medgeek.Core.Logging;
+using Medgeek.Hardware.Driver;
+
+namespace Medgeek.App.Services;
+
+/// <summary>
+/// Test automatique : parcourt toutes les pages, capture chaque écran en PNG (rendu interne,
+/// sans outil externe) et exporte fiche, capteurs, état du pilote et journal dans « autotest\ »
+/// à côté de l'exe. Lancé par « Medgeek.exe --autotest » ou depuis les Paramètres.
+/// </summary>
+public sealed class AutoTestRunner
+{
+    private readonly AppServices _services;
+    private readonly MainViewModel _main;
+    private readonly Window _window;
+    private readonly StringBuilder _summary = new();
+
+    public AutoTestRunner(AppServices services, MainViewModel main, Window window)
+    {
+        _services = services;
+        _main = main;
+        _window = window;
+    }
+
+    public string OutputDirectory => Path.Combine(_services.Paths.BaseDirectory, "autotest");
+
+    /// <param name="exitWhenDone">Ferme Medgeek à la fin et vérifie que le pilote a été retiré.</param>
+    public async Task RunAsync(bool exitWhenDone)
+    {
+        var started = DateTime.Now;
+        try
+        {
+            if (Directory.Exists(OutputDirectory)) Directory.Delete(OutputDirectory, recursive: true);
+            Directory.CreateDirectory(OutputDirectory);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Test auto : dossier de sortie inaccessible", ex);
+            return;
+        }
+
+        Line($"Medgeek — test automatique du {started:dd/MM/yyyy HH:mm:ss}");
+        Line($"PC : {Environment.MachineName} — {Environment.OSVersion} — 64 bits : {Environment.Is64BitOperatingSystem}");
+        Line($"Version Medgeek : {_main.Version}");
+        Line($"Dossier de l'exe : {_services.Paths.BaseDirectory}");
+        Line($"Pilote de capteurs : {_services.Driver.State} — {_services.Driver.StatusMessage}");
+        Line($"Fichier pilote présent sur la clé : {File.Exists(_services.Driver.SourceDriverPath)}");
+        Line("");
+
+        // Agrandit la fenêtre pour que les captures montrent les pages entières
+        var (oldW, oldH, oldState) = (_window.Width, _window.Height, _window.WindowState);
+        _window.WindowState = WindowState.Normal;
+        _window.Width = 1600;
+        _window.Height = 2400;
+
+        try
+        {
+            // Laisse le temps aux capteurs de produire plusieurs relevés (courbes, min/max)
+            await WaitUntil(() => _main.Hub.HasData, TimeSpan.FromSeconds(20));
+            await Task.Delay(6000);
+
+            int index = 1;
+            foreach (var item in _main.Items)
+            {
+                try
+                {
+                    _main.SelectedItem = item;
+                    if (item.Page is ComponentsViewModel or HomeViewModel)
+                        await WaitUntil(() => !_main.Components.IsBusy && _main.Components.Sections.Count > 0, TimeSpan.FromSeconds(60));
+                    await Task.Delay(1500);
+                    var file = Path.Combine(OutputDirectory, $"{index:00}-{Sanitize(item.Title)}.png");
+                    Capture(file);
+                    Line($"Capture OK : {Path.GetFileName(file)}");
+                }
+                catch (Exception ex)
+                {
+                    Line($"Capture ÉCHEC pour « {item.Title} » : {ex.Message}");
+                    AppLog.Error($"Test auto : page {item.Title}", ex);
+                }
+                index++;
+            }
+
+            ExportTextFiles();
+        }
+        catch (Exception ex)
+        {
+            Line($"ERREUR pendant le test : {ex}");
+            AppLog.Error("Test auto", ex);
+        }
+        finally
+        {
+            _window.Width = oldW;
+            _window.Height = oldH;
+            _window.WindowState = oldState;
+            _main.SelectedItem = _main.Items[0];
+        }
+
+        Line("");
+        Line($"Durée du test : {(DateTime.Now - started).TotalSeconds:0} s");
+
+        if (exitWhenDone)
+        {
+            // Remise en état du PC puis vérification que le pilote temporaire a disparu
+            _services.Dispose();
+            var stillThere = PawnIoDriverManager.TemporaryServiceExists();
+            var driverFile = Path.Combine(_services.Paths.DriverWorkDirectory, PawnIoDriverManager.DriverFileName);
+            Line($"Après fermeture — service temporaire encore présent : {stillThere} ; fichier pilote encore présent : {File.Exists(driverFile)}");
+        }
+
+        Line("FIN DU TEST");
+        WriteSummaryAndLog();
+
+        if (exitWhenDone)
+            Application.Current.Shutdown();
+    }
+
+    private void ExportTextFiles()
+    {
+        // Fiche texte (comme le bouton "Copier la fiche")
+        var sheet = _main.Components.LastSheet;
+        if (sheet is not null)
+        {
+            File.WriteAllText(Path.Combine(OutputDirectory, "fiche.txt"), SpecSheetFormatter.Format(sheet), Encoding.UTF8);
+            File.WriteAllText(Path.Combine(OutputDirectory, "inventaire-erreurs.txt"),
+                sheet.CollectionErrors.Count == 0 ? "Aucune erreur." : string.Join(Environment.NewLine, sheet.CollectionErrors), Encoding.UTF8);
+            Line($"Inventaire : {sheet.Cpus.Count} CPU, {sheet.Memory.Count} barrette(s), {sheet.Gpus.Count} GPU, {sheet.Disks.Count} disque(s), " +
+                 $"{sheet.Monitors.Count} écran(s), {sheet.Batteries.Count} batterie(s) — {sheet.CollectionErrors.Count} erreur(s)");
+        }
+        else
+        {
+            Line("Inventaire : AUCUNE fiche produite.");
+        }
+
+        // Tous les capteurs, au format CSV (point-virgule, lisible dans Excel)
+        var readings = _services.Sensors.Latest;
+        var csv = new StringBuilder("Composant;Catégorie;Capteur;Type;Valeur;Min;Max;Voyant\n");
+        foreach (var r in readings)
+        {
+            csv.Append(Esc(r.HardwareName)).Append(';').Append(r.Category).Append(';')
+               .Append(Esc(r.Name)).Append(';').Append(r.Kind).Append(';')
+               .Append(Num(r.Value)).Append(';').Append(Num(r.Min)).Append(';').Append(Num(r.Max)).Append(';')
+               .Append(_services.Evaluator.Evaluate(r)).Append('\n');
+        }
+        File.WriteAllText(Path.Combine(OutputDirectory, "capteurs.csv"), csv.ToString(), new UTF8Encoding(true));
+
+        var byKind = readings.GroupBy(r => r.Kind).Select(g => $"{Units.KindLabel(g.Key)} : {g.Count()}");
+        Line($"Capteurs : {readings.Count} au total ({string.Join(", ", byKind)})");
+        Line($"Composants vus par les capteurs : {string.Join(" | ", _services.Sensors.Hardware.Select(h => $"{h.Name} [{h.Category}]"))}");
+        Line($"Résumé accueil : CPU {_main.Hub.CpuTemp}, GPU {_main.Hub.GpuTemp}, charge {_main.Hub.CpuLoad}, puissance {_main.Hub.CpuPower}");
+    }
+
+    private void Capture(string path)
+    {
+        _window.UpdateLayout();
+        if (_window.Content is not FrameworkElement root) return;
+        double w = root.ActualWidth, h = root.ActualHeight;
+        if (w < 1 || h < 1) throw new InvalidOperationException("fenêtre vide");
+
+        var dpi = VisualTreeHelper.GetDpi(root);
+        var bmp = new RenderTargetBitmap(
+            (int)Math.Ceiling(w * dpi.DpiScaleX), (int)Math.Ceiling(h * dpi.DpiScaleY),
+            dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+
+        // Le fond est porté par la fenêtre : on le dessine sous le contenu
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(_window.Background, null, new Rect(0, 0, w, h));
+            dc.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, w, h));
+        }
+        bmp.Render(visual);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var fs = File.Create(path);
+        encoder.Save(fs);
+    }
+
+    private void WriteSummaryAndLog()
+    {
+        try
+        {
+            File.WriteAllText(Path.Combine(OutputDirectory, "resume.txt"), _summary.ToString(), Encoding.UTF8);
+            var logs = new DirectoryInfo(_services.Paths.LogsDirectory);
+            var latest = logs.Exists ? logs.GetFiles("*.log").OrderByDescending(f => f.LastWriteTime).FirstOrDefault() : null;
+            latest?.CopyTo(Path.Combine(OutputDirectory, "journal.log"), overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Test auto : écriture du résumé", ex);
+        }
+    }
+
+    private static async Task WaitUntil(Func<bool> condition, TimeSpan timeout)
+    {
+        var end = DateTime.Now + timeout;
+        while (!condition() && DateTime.Now < end)
+            await Task.Delay(250);
+    }
+
+    private void Line(string text)
+    {
+        _summary.AppendLine(text);
+        AppLog.Info("[autotest] " + text);
+    }
+
+    private static string Sanitize(string s) =>
+        new string(s.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+
+    private static string Esc(string s) => s.Replace(';', ',');
+
+    private static string Num(double? v) => v is double d ? d.ToString("0.###", CultureInfo.GetCultureInfo("fr-FR")) : "";
+}

@@ -31,6 +31,8 @@
     <!-- Fichiers livrés à côté de l'exe sur la clé (hors du fichier unique) -->
     <None Include="..\..\packaging\tools\LISEZMOI.txt" Link="tools\LISEZMOI.txt"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\..\packaging\Lancer-test-auto.cmd" Link="Lancer-test-auto.cmd"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <ItemGroup>

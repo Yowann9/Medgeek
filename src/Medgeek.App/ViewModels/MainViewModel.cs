@@ -56,7 +56,7 @@ public sealed partial class MainViewModel : ObservableObject
                 "CPU (avec et sans AVX), RAM, GPU, combiné. Surveillance et arrêt automatique sur seuil.", "Étape 6"), "Étape 6"),
             new("Intervention", "", () => Placeholder("Intervention complète",
                 "Assistant guidé de bout en bout, journal d'intervention et rapport client PDF avant/après.", "Étape 7"), "Étape 7"),
-            new("Paramètres", "", () => new SettingsViewModel(services, RefreshDriverState)),
+            new("Paramètres", "", () => new SettingsViewModel(services, RefreshDriverState, () => RunAutoTest?.Invoke() ?? Task.CompletedTask)),
         ];
 
         SelectedItem = Items[0];
@@ -68,6 +68,9 @@ public sealed partial class MainViewModel : ObservableObject
     public ComponentsViewModel Components { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
+
+    /// <summary>Lance le test automatique (fourni par App au démarrage).</summary>
+    public Func<Task>? RunAutoTest { get; set; }
 
     [ObservableProperty] private NavItem? _selectedItem;
     [ObservableProperty] private object? _currentPage;

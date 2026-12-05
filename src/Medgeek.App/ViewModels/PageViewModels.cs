@@ -51,6 +51,9 @@ public sealed partial class ComponentsViewModel : ObservableObject
 
     public ObservableCollection<InfoSection> Sections { get; } = [];
 
+    /// <summary>Dernière fiche collectée (null tant que l'analyse n'est pas faite).</summary>
+    public HardwareSheet? LastSheet => _sheet;
+
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private string _headline = "Bienvenue dans Medgeek";
@@ -257,10 +260,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly AppServices _services;
 
-    public SettingsViewModel(AppServices services, Action onDriverChanged)
+    public SettingsViewModel(AppServices services, Action onDriverChanged, Func<Task> runAutoTest)
     {
         _services = services;
         _onDriverChanged = onDriverChanged;
+        _runAutoTest = runAutoTest;
         Company = services.Settings.Company;
         Thresholds = new ObservableCollection<ThresholdRule>(services.Settings.Thresholds);
         RefreshMs = services.Settings.SensorRefreshMs;
@@ -268,6 +272,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     private readonly Action _onDriverChanged;
+    private readonly Func<Task> _runAutoTest;
 
     public Medgeek.Core.Settings.CompanyInfo Company { get; }
     public ObservableCollection<ThresholdRule> Thresholds { get; }
@@ -300,6 +305,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         Thresholds.Clear();
         foreach (var r in ThresholdEvaluator.DefaultRules()) Thresholds.Add(r);
         Message = "Seuils par défaut rétablis (pensez à enregistrer).";
+    }
+
+    [RelayCommand]
+    private async Task RunAutoTestAsync()
+    {
+        Message = "Test automatique en cours (environ 1 minute)…";
+        await _runAutoTest();
+        Message = $"Test terminé : résultats dans {Path.Combine(_services.Paths.BaseDirectory, "autotest")}";
     }
 
     [RelayCommand]

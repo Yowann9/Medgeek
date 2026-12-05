@@ -275,6 +275,8 @@
                             <Button Content="Recharger le pilote" Command="{Binding RetryDriverCommand}" />
                             <Button Content="Ouvrir le dossier tools" Command="{Binding OpenFolderCommand}" CommandParameter="tools" />
                             <Button Content="Ouvrir les journaux" Command="{Binding OpenFolderCommand}" CommandParameter="logs" />
+                            <Button Content="Lancer le test automatique" Command="{Binding RunAutoTestCommand}"
+                                    ToolTip="Parcourt toutes les pages et enregistre captures, fiche, capteurs et journal dans le dossier autotest" />
                         </WrapPanel>
                         <CheckBox Content="Charger le pilote automatiquement au démarrage" IsChecked="{Binding AutoLoadDriver}" Margin="0,12,0,0" />
                     </StackPanel>

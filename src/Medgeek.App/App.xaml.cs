@@ -65,6 +65,11 @@ public partial class App : Application
                 await Task.Run(() => _services.Driver.EnsureLoaded());
             main.RefreshDriverState();
             _services.Sensors.Start(settings.SensorRefreshMs);
+
+            var runner = new AutoTestRunner(_services, main, window);
+            main.RunAutoTest = () => runner.RunAsync(exitWhenDone: false);
+            if (e.Args.Any(a => a.Equals("--autotest", StringComparison.OrdinalIgnoreCase)))
+                await runner.RunAsync(exitWhenDone: true);
         }
         catch (Exception ex)
         {
