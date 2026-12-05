@@ -141,7 +141,8 @@ public sealed class AutoTestRunner
             _services.Dispose();
             var stillThere = PawnIoDriverManager.TemporaryServiceExists();
             var driverFile = Path.Combine(_services.Paths.DriverWorkDirectory, PawnIoDriverManager.DriverFileName);
-            Line($"Après fermeture — service temporaire encore présent : {stillThere} ; fichier pilote encore présent : {File.Exists(driverFile)} ; PawnIO (installation) encore présent : {PawnIoDriverManager.OfficialServiceExists()}");
+            Line($"Après fermeture — service temporaire encore présent : {stillThere} ; fichier pilote encore présent : {File.Exists(driverFile)} ");
+            Line($"Après fermeture — PawnIO actif : {PawnIoDriverManager.IsDeviceReachable()} ; PawnIO dans Programmes installés : {PawnIoDriverManager.IsRegisteredAsInstalled()} ; entrée de service : {PawnIoDriverManager.OfficialServiceExists()}");
         }
 
         Line("FIN DU TEST");

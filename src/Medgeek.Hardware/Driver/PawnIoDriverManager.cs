@@ -270,28 +270,30 @@ public sealed class PawnIoDriverManager
             code = p.HasExited ? p.ExitCode : -1;
         }
 
-        // La suppression du service par Windows peut prendre quelques secondes après le retour du désinstalleur
-        var gone = WaitServiceGone(TimeSpan.FromSeconds(10));
-        if (!gone)
-        {
-            // Dernier recours : arrêt et suppression directe du service (le fichier part au prochain démarrage)
-            try { NativeServiceApi.StopService(OfficialServiceName, delete: true); }
-            catch (Exception ex) { AppLog.Warn("Suppression forcée du service PawnIO", ex); }
-            gone = WaitServiceGone(TimeSpan.FromSeconds(5));
-        }
-        AppLog.Info($"Désinstallation de PawnIO : code {code}, service supprimé : {gone}.");
+        // PawnIO est un pilote Plug-and-Play : Windows peut garder une trace de son service
+        // (non chargé) après désinstallation. Ce qui compte : pilote déchargé et logiciel désinstallé.
+        var gone = WaitUntil(() => !IsDeviceReachable() && !IsRegisteredAsInstalled(), TimeSpan.FromSeconds(15));
+        AppLog.Info($"Désinstallation de PawnIO : code {code}, pilote déchargé : {!IsDeviceReachable()}, " +
+                    $"logiciel désinstallé : {!IsRegisteredAsInstalled()}, entrée de service restante : {NativeServiceApi.ServiceExists(OfficialServiceName)}.");
         if (gone) TryDelete(MarkerPath);
     }
 
-    private static bool WaitServiceGone(TimeSpan timeout)
+    private static bool WaitUntil(Func<bool> condition, TimeSpan timeout)
     {
         var end = DateTime.Now + timeout;
         while (DateTime.Now < end)
         {
-            if (!NativeServiceApi.ServiceExists(OfficialServiceName)) return true;
+            if (condition()) return true;
             Thread.Sleep(500);
         }
-        return !NativeServiceApi.ServiceExists(OfficialServiceName);
+        return condition();
+    }
+
+    /// <summary>PawnIO apparaît-il dans « Programmes installés » ?</summary>
+    public static bool IsRegisteredAsInstalled()
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");
+        return key is not null;
     }
 
     private static void TryDelete(string path)

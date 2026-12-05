@@ -20,8 +20,16 @@ public sealed class DiagnosticSection
     public bool Completed { get; set; } = true;
 
     /// <summary>Pire gravité de la rubrique (Ok si aucun constat).</summary>
-    public Severity Worst =>
-        Findings.Count == 0 ? (Completed ? Severity.Ok : Severity.Unknown) : Findings.Max(f => f.Severity);
+    public Severity Worst
+    {
+        get
+        {
+            if (!Completed) return Severity.Unknown;
+            // Une simple information ne colore pas la rubrique : seuls Ok / orange / rouge comptent
+            var graded = Findings.Where(f => f.Severity is Severity.Ok or Severity.Warning or Severity.Critical).ToList();
+            return graded.Count == 0 ? Severity.Ok : graded.Max(f => f.Severity);
+        }
+    }
 
     public void Add(Severity severity, string id, string title, string detail, string? suggestion = null) =>
         Findings.Add(new Finding($"{Id}.{id}", severity, title, detail, suggestion));

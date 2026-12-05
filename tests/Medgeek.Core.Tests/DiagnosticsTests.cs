@@ -186,3 +186,17 @@ public class DiagnosticRulesTests
         Assert.False(DiagnosticRules.IsStartupEnabled([7, 0]));
     }
 }
+
+public class SectionWorstTests
+{
+    [Fact]
+    public void Les_infos_ne_colorent_pas_la_rubrique()
+    {
+        var s = new DiagnosticSection("w", "Windows", "");
+        s.Ok("a", "OK");
+        s.Add(Severity.Info, "b", "Installé le …", "");
+        Assert.Equal(Severity.Ok, s.Worst);
+        s.Add(Severity.Warning, "c", "Redémarrage en attente", "");
+        Assert.Equal(Severity.Warning, s.Worst);
+    }
+}
