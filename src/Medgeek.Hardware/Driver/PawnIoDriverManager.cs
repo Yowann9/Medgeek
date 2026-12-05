@@ -270,9 +270,28 @@ public sealed class PawnIoDriverManager
             code = p.HasExited ? p.ExitCode : -1;
         }
 
-        var gone = !NativeServiceApi.ServiceExists(OfficialServiceName);
+        // La suppression du service par Windows peut prendre quelques secondes après le retour du désinstalleur
+        var gone = WaitServiceGone(TimeSpan.FromSeconds(10));
+        if (!gone)
+        {
+            // Dernier recours : arrêt et suppression directe du service (le fichier part au prochain démarrage)
+            try { NativeServiceApi.StopService(OfficialServiceName, delete: true); }
+            catch (Exception ex) { AppLog.Warn("Suppression forcée du service PawnIO", ex); }
+            gone = WaitServiceGone(TimeSpan.FromSeconds(5));
+        }
         AppLog.Info($"Désinstallation de PawnIO : code {code}, service supprimé : {gone}.");
         if (gone) TryDelete(MarkerPath);
+    }
+
+    private static bool WaitServiceGone(TimeSpan timeout)
+    {
+        var end = DateTime.Now + timeout;
+        while (DateTime.Now < end)
+        {
+            if (!NativeServiceApi.ServiceExists(OfficialServiceName)) return true;
+            Thread.Sleep(500);
+        }
+        return !NativeServiceApi.ServiceExists(OfficialServiceName);
     }
 
     private static void TryDelete(string path)
