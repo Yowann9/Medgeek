@@ -8,7 +8,7 @@ Toutes les fonctions sont réimplémentées à partir des API Windows et des bib
 |---|---|---|---|
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 | Capteurs (CPU, GPU, carte mère, RAM, disques, batterie, alimentation) | MPL 2.0 | Bibliothèque non modifiée, liée dynamiquement. Copyleft limité aux fichiers de la bibliothèque : notre code peut garder sa propre licence. |
 | [PawnIO](https://github.com/namazso/PawnIO) (pilote) | Accès bas niveau aux capteurs (MSR, SMBus, Super I/O, SMU) | GNU GPL avec exception pour les programmes indépendants communiquant uniquement par IOCTL | Pas lié à Medgeek : chargé comme service temporaire et piloté par IOCTL (via LibreHardwareMonitorLib). Non inclus dans le dépôt ; fourni à côté de l'exe dans `tools/`. Sources : lien ci-contre. |
-| [System.Management](https://www.nuget.org/packages/System.Management) 8.0.0 | Requêtes WMI / CIM | MIT (Microsoft) | Bibliothèque non modifiée. |
+| [System.Management](https://www.nuget.org/packages/System.Management) 10.x | Requêtes WMI / CIM | MIT (Microsoft) | Bibliothèque non modifiée (dépendance de LibreHardwareMonitorLib). |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) 8.3.2 | Base MVVM | MIT (.NET Foundation) | Bibliothèque non modifiée. |
 | [xUnit](https://github.com/xunit/xunit) 2.9.2 | Tests unitaires (non livré) | Apache 2.0 | Outil de développement uniquement. |
 | [Microsoft.NET.Test.Sdk](https://github.com/microsoft/vstest) | Tests unitaires (non livré) | MIT | Outil de développement uniquement. |
