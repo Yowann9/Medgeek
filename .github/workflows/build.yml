@@ -73,12 +73,12 @@ jobs:
       # Version téléchargeable directement (sans compte GitHub) :
       # https://github.com/Yowann9/Medgeek/releases/latest/download/Medgeek-win-x64.zip
       - name: Archive zip
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: Compress-Archive -Path publish/* -DestinationPath Medgeek-win-x64.zip
 
       - name: Publication de la version
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
