@@ -793,4 +793,124 @@
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>
+
+    <!-- ================================================================ DEBLOAT -->
+    <DataTemplate DataType="{x:Type vm:DebloatViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Style="{StaticResource PageTitle}" Text="Debloat" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Applications préinstallées, confidentialité, confort, services. L'état d'origine de chaque élément est enregistré sur le PC : tout se rétablit en un clic." />
+                <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+                         Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}" Margin="0,0,0,10">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontSize="13.5" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Command="{Binding ScanCommand}" Content="Analyser" />
+                    <Button Command="{Binding SelectRecommendedCommand}" Content="Cocher les recommandés"
+                            Visibility="{Binding ShowTweaks, Converter={StaticResource BoolVis}}" />
+                    <Button Command="{Binding SelectNoneCommand}" Content="Tout décocher"
+                            Visibility="{Binding ShowTweaks, Converter={StaticResource BoolVis}}" />
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding ApplyCommand}" Content="Appliquer la sélection"
+                            Visibility="{Binding ShowTweaks, Converter={StaticResource BoolVis}}" />
+                    <Button Command="{Binding CancelCommand}" Content="Arrêter"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" />
+                    <Button Command="{Binding RestartExplorerCommand}" Content="Relancer l'Explorateur"
+                            Visibility="{Binding ExplorerRestartSuggested, Converter={StaticResource BoolVis}}" />
+                    <Button Command="{Binding OpenUndoFolderCommand}" Content="Dossier des sauvegardes"
+                            Visibility="{Binding ShowSessions, Converter={StaticResource BoolVis}}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,10" />
+            </StackPanel>
+
+            <Grid>
+                <!-- Réglages -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowTweaks, Converter={StaticResource BoolVis}}">
+                    <ItemsControl ItemsSource="{Binding Groups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:TweakGroup}">
+                                <StackPanel Margin="0,0,0,10">
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" Margin="0,4,0,8" />
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:TweakRow}">
+                                                <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8" ToolTip="{Binding Technical}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="34" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="200" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanChange}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                                                        <StackPanel Grid.Column="1">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                                <Border Style="{StaticResource Badge}">
+                                                                    <TextBlock Text="{Binding RiskText}" FontSize="11.5"
+                                                                               Foreground="{Binding RiskSeverity, Converter={StaticResource SeverityBrush}}" />
+                                                                </Border>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                                            <TextBlock Text="{Binding Warning}" Foreground="{StaticResource WarnBrush}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None"
+                                                                       Visibility="{Binding Warning, Converter={StaticResource EmptyCollapsed}}" />
+                                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" TextTrimming="None"
+                                                                       FontFamily="{StaticResource MonoFont}"
+                                                                       Visibility="{Binding Detail, Converter={StaticResource EmptyCollapsed}}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                            <TextBlock Text="{Binding StateText}" HorizontalAlignment="Right" FontWeight="SemiBold"
+                                                                       Foreground="{Binding StateSeverity, Converter={StaticResource SeverityBrush}}" />
+                                                            <TextBlock Text="{Binding ResultText}" HorizontalAlignment="Right" Foreground="{StaticResource OkBrush}"
+                                                                       FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" TextAlignment="Right"
+                                                                       Visibility="{Binding ResultText, Converter={StaticResource EmptyCollapsed}}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Annulation -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowSessions, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,10"
+                                   Text="Chaque application du debloat crée une séance. « Tout rétablir » remet chaque élément exactement comme avant (valeurs de registre, services, tâches, applications)." />
+                        <TextBlock Text="Aucune séance de debloat sur ce PC." Style="{StaticResource Muted}"
+                                   Visibility="{Binding Sessions.Count, Converter={StaticResource CountVis}, ConverterParameter=empty}" />
+                        <ItemsControl ItemsSource="{Binding Sessions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:SessionRow}">
+                                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Tout rétablir" VerticalAlignment="Center"
+                                                    Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding CanRestore, Converter={StaticResource BoolVis}}" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Counts}" Style="{StaticResource Muted}" FontSize="12.5" />
+                                                <TextBlock Text="{Binding Tweaks}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+    </DataTemplate>
 </ResourceDictionary>

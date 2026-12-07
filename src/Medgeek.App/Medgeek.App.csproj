@@ -42,5 +42,6 @@
     <ProjectReference Include="..\Medgeek.Reporting\Medgeek.Reporting.csproj" />
     <ProjectReference Include="..\Medgeek.Cleanup\Medgeek.Cleanup.csproj" />
     <ProjectReference Include="..\Medgeek.Installer\Medgeek.Installer.csproj" />
+    <ProjectReference Include="..\Medgeek.Debloat\Medgeek.Debloat.csproj" />
   </ItemGroup>
 </Project>

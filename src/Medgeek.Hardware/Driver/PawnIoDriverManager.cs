@@ -79,6 +79,26 @@ public sealed class PawnIoDriverManager
     /// <summary>Vrai si PawnIO a été installé par Medgeek (cette session ou une session interrompue).</summary>
     private bool InstalledByMedgeek => File.Exists(MarkerPath);
 
+    private string PendingUninstallPath => Path.Combine(_paths.MachineDataDirectory, "pawnio-desinstallation-en-cours.txt");
+
+    /// <summary>
+    /// Si Medgeek vient d'être fermé puis relancé aussitôt, la désinstallation programmée peut encore
+    /// tourner : on l'attend (90 s max) pour qu'elle ne retire pas le pilote de la nouvelle session.
+    /// </summary>
+    private void WaitForPendingUninstall()
+    {
+        if (!File.Exists(PendingUninstallPath)) return;
+        if (DateTime.Now - File.GetLastWriteTime(PendingUninstallPath) > TimeSpan.FromMinutes(5))
+        {
+            TryDelete(PendingUninstallPath); // témoin périmé (PC éteint entre-temps…)
+            return;
+        }
+        AppLog.Info("Désinstallation de PawnIO de la session précédente en cours : attente…");
+        var limit = DateTime.Now.AddSeconds(90);
+        while (File.Exists(PendingUninstallPath) && DateTime.Now < limit) Thread.Sleep(500);
+        TryDelete(PendingUninstallPath);
+    }
+
     /// <summary>Tente de rendre PawnIO disponible. Ne lève jamais d'exception.</summary>
     public DriverState EnsureLoaded()
     {
@@ -87,6 +107,7 @@ public sealed class PawnIoDriverManager
 
         try
         {
+            WaitForPendingUninstall();
             AppLog.Info($"Au démarrage : PawnIO actif = {IsDeviceReachable()}, installé = {IsRegisteredAsInstalled()}, " +
                         $"installé par Medgeek = {InstalledByMedgeek}.");
 
@@ -283,9 +304,13 @@ public sealed class PawnIoDriverManager
                 return;
             }
 
+            // Témoin « désinstallation en cours » : une nouvelle instance l'attend avant de réinstaller
+            Directory.CreateDirectory(_paths.MachineDataDirectory);
+            File.WriteAllText(PendingUninstallPath, DateTime.Now.ToString("O"));
             var script =
                 $"Wait-Process -Id {Environment.ProcessId} -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; " +
-                $"Start-Process -FilePath '{Ps(uninstaller)}' -ArgumentList '-uninstall','-silent' -Wait -WindowStyle Hidden{cleanup}";
+                $"Start-Process -FilePath '{Ps(uninstaller)}' -ArgumentList '-uninstall','-silent' -Wait -WindowStyle Hidden{cleanup}; " +
+                $"Remove-Item -LiteralPath '{Ps(PendingUninstallPath)}' -Force -ErrorAction SilentlyContinue";
             var psi = new System.Diagnostics.ProcessStartInfo("powershell.exe",
                 $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"{script}\"")
             {

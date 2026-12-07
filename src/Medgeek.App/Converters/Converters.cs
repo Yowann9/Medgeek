@@ -55,8 +55,13 @@ public sealed class EmptyToCollapsedConverter : IValueConverter
 /// <summary>Nombre > 0 → Visible, sinon Collapsed.</summary>
 public sealed class CountToVisibilityConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is int n && n > 0 ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>Visible si le nombre est &gt; 0 ; avec le paramètre « empty », visible si 0.</summary>
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var hasItems = value is int n && n > 0;
+        if (parameter as string == "empty") hasItems = !hasItems;
+        return hasItems ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();

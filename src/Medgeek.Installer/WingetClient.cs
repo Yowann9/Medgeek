@@ -85,6 +85,17 @@ public sealed class WingetClient
         return result;
     }
 
+    /// <summary>Installe une application du Microsoft Store (source « msstore »), ex. pour annuler un debloat.</summary>
+    public async Task<InstallResult> InstallFromStoreAsync(string storeId, CancellationToken ct)
+    {
+        if (Path is null) return new InstallResult(storeId, -1, "winget n'est pas disponible", false, "");
+        var args = $"install --id \"{storeId}\" --exact --source msstore --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
+        var (code, output) = await RunStreamingAsync(Path, args, null, ct);
+        var result = new InstallResult(storeId, code, WingetOutput.Describe(code), WingetOutput.IsSuccess(code), Tail(output));
+        AppLog.Info($"winget install (Store) {storeId} → {result.Message} (0x{unchecked((uint)code):X8})");
+        return result;
+    }
+
     /// <summary>Met à jour tout ce qui peut l'être. Chaque ligne de sortie est remontée.</summary>
     public async Task<int> UpgradeAllAsync(IProgress<string>? lines, CancellationToken ct)
     {

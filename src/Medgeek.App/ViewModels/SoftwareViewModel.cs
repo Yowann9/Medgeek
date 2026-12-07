@@ -37,7 +37,6 @@ public sealed partial class SoftwareViewModel : ObservableObject
     private readonly WingetClient _winget = new();
     private SoftwareCatalog _catalog;
     private CancellationTokenSource? _cts;
-    private bool _loaded;
 
     public SoftwareViewModel(AppServices services)
     {
@@ -71,12 +70,9 @@ public sealed partial class SoftwareViewModel : ObservableObject
     }
 
     /// <summary>Appelé à l'ouverture de la page : détecte winget et les logiciels déjà installés.</summary>
-    public async Task EnsureLoadedAsync()
-    {
-        if (_loaded) return;
-        _loaded = true;
-        await RefreshAsync();
-    }
+    public Task EnsureLoadedAsync() => _loadTask ??= RefreshAsync(); // un 2e appel attend le même chargement
+
+    private Task? _loadTask;
 
     [RelayCommand]
     private async Task RefreshAsync()

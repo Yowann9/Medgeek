@@ -14,6 +14,7 @@ namespace Medgeek.App;
 public partial class App : Application
 {
     private AppServices? _services;
+    private static Mutex? _instanceMutex;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -26,6 +27,15 @@ public partial class App : Application
             var output = sampleIdx + 1 < e.Args.Length ? e.Args[sampleIdx + 1] : "rapport-exemple.pdf";
             try { SampleReport.Write(output); Shutdown(0); }
             catch (Exception ex) { File.WriteAllText(output + ".erreur.txt", ex.ToString()); Shutdown(1); }
+            return;
+        }
+
+        // Une seule instance : deux Medgeek se disputeraient le pilote de capteurs et les sauvegardes
+        _instanceMutex = new Mutex(true, @"Global\Medgeek-instance-unique", out var firstInstance);
+        if (!firstInstance)
+        {
+            MessageBox.Show("Medgeek est déjà ouvert sur ce PC.", "Medgeek", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown(0);
             return;
         }
 

@@ -16,7 +16,7 @@ logiciels, stress tests et rapport client — dans une seule application portabl
 | 1 | Squelette, navigation, Composants & capteurs temps réel | ✅ livré |
 | 2 | Diagnostic + rapport PDF | ✅ livré |
 | 3 | Nettoyage + installation de logiciels | ✅ livré |
-| 4 | Debloat (avec annulation) | à venir |
+| 4 | Debloat (avec annulation par séance) | ✅ livré |
 | 5 | Anti-adware | à venir |
 | 6 | Stress tests | à venir |
 | 7 | Assistant « Intervention complète », finitions | à venir |
@@ -56,3 +56,20 @@ tests/Medgeek.Core.Tests
 ```
 
 Licences des composants : [LICENCES.md](LICENCES.md).
+
+## Debloat : comment l'annulation fonctionne
+
+Avant chaque modification, Medgeek enregistre l'état d'origine dans
+`C:\ProgramData\Medgeek\Backups\Debloat\<date-heure>\annulation.json` (sur le PC du client,
+pour que l'annulation reste possible sans la clé) :
+
+- **registre** : valeur et type d'origine, ou « n'existait pas » (supprimée à l'annulation,
+  ainsi que les clés créées par Medgeek si elles sont restées vides) ;
+- **services** : type de démarrage d'origine (y compris « automatique différé ») ;
+- **tâches planifiées** : activée ou non ;
+- **applications du Store** : retirées pour l'utilisateur seulement ; leurs fichiers restent dans
+  Windows et l'annulation les réinscrit à l'identique (secours : réinstallation depuis le Microsoft Store via winget).
+
+Un point de restauration Windows est aussi créé avant la première modification de la séance.
+Les services vitaux (Defender, Windows Update, réseau, audio…) sont protégés dans le code :
+aucun catalogue ne peut les désactiver.

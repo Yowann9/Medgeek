@@ -39,6 +39,7 @@ public sealed partial class MainViewModel : ObservableObject
         Diagnostic = new DiagnosticViewModel(services, Components);
         Cleanup = new CleanupViewModel(services);
         Software = new SoftwareViewModel(services);
+        Debloat = new DebloatViewModel(services);
 
         Items =
         [
@@ -48,8 +49,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Capteurs", "", () => new SensorsViewModel(Hub)),
             new("Nettoyage", "", () => Cleanup),
             new("Logiciels", "", () => Software),
-            new("Debloat", "", () => Placeholder("Debloat et optimisation",
-                "Applis préinstallées, confidentialité, optimisation, confort. Tout est réversible.", "Étape 4"), "Étape 4"),
+            new("Debloat", "", () => Debloat),
             new("Anti-adware", "", () => Placeholder("Anti-adware / PUP",
                 "Règles maison en JSON, heuristiques navigateurs, Microsoft Defender, quarantaine restaurable.", "Étape 5"), "Étape 5"),
             new("Stress tests", "", () => Placeholder("Stress tests",
@@ -69,6 +69,7 @@ public sealed partial class MainViewModel : ObservableObject
     public DiagnosticViewModel Diagnostic { get; }
     public CleanupViewModel Cleanup { get; }
     public SoftwareViewModel Software { get; }
+    public DebloatViewModel Debloat { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 
@@ -88,6 +89,8 @@ public sealed partial class MainViewModel : ObservableObject
             _ = Components.EnsureLoadedAsync();
         if (CurrentPage is SoftwareViewModel sw)
             _ = sw.EnsureLoadedAsync();
+        if (CurrentPage is DebloatViewModel db)
+            _ = db.EnsureScannedAsync();
     }
 
     /// <summary>Met à jour le bandeau d'état du pilote de capteurs.</summary>

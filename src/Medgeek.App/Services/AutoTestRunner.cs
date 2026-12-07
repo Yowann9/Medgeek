@@ -135,6 +135,29 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : nettoyage / logiciels", ex);
             }
 
+            // Debloat : ANALYSE SEULE (aucun réglage appliqué)
+            try
+            {
+                await _main.Debloat.EnsureScannedAsync();
+                var sb = new StringBuilder();
+                sb.AppendLine($"== Debloat (analyse seule) : {_main.Debloat.Status}");
+                foreach (var g in _main.Debloat.Groups)
+                {
+                    sb.AppendLine($"-- {g.Title}");
+                    foreach (var r in g.Rows)
+                        sb.AppendLine($"  [{(r.IsSelected ? "x" : " ")}] {r.Title} : {r.StateText}{(r.Detail.Length > 0 ? " — " + r.Detail : "")}");
+                }
+                sb.AppendLine($"== Séances d'annulation : {_main.Debloat.Sessions.Count}");
+                foreach (var se in _main.Debloat.Sessions) sb.AppendLine($"  {se.Title} — {se.Counts}");
+                File.WriteAllText(Path.Combine(OutputDirectory, "debloat.txt"), sb.ToString(), Encoding.UTF8);
+                Line($"Debloat (analyse) : {_main.Debloat.Status}");
+            }
+            catch (Exception ex)
+            {
+                Line($"Debloat ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : debloat", ex);
+            }
+
             int index = 1;
             foreach (var item in _main.Items)
             {
