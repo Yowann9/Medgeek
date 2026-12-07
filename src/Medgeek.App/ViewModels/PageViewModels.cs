@@ -175,7 +175,7 @@ public sealed partial class ComponentsViewModel : ObservableObject
             var rows = new List<InfoRow>
             {
                 new("Modèle", d.Model),
-                new("Capacité", Units.FormatBytes(d.SizeBytes)),
+                new("Capacité", $"{Units.FormatDiskCapacity(d.SizeBytes)} ({Units.FormatBytes(d.SizeBytes)} utilisables dans Windows)"),
                 new("Type", $"{d.MediaType} {d.BusType}".Trim()),
                 new("État (Windows)", d.Health),
             };

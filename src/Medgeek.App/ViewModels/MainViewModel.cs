@@ -37,6 +37,8 @@ public sealed partial class MainViewModel : ObservableObject
         Hub = new SensorHub(services);
         Components = new ComponentsViewModel(services);
         Diagnostic = new DiagnosticViewModel(services, Components);
+        Cleanup = new CleanupViewModel(services);
+        Software = new SoftwareViewModel(services);
 
         Items =
         [
@@ -44,10 +46,8 @@ public sealed partial class MainViewModel : ObservableObject
             new("Diagnostic", "", () => Diagnostic),
             new("Composants", "", () => Components),
             new("Capteurs", "", () => new SensorsViewModel(Hub)),
-            new("Nettoyage", "", () => Placeholder("Nettoyage",
-                "Fichiers temporaires, caches navigateurs, Windows Update, démarrage, désinstallation, registre prudent.", "Étape 3"), "Étape 3"),
-            new("Logiciels", "", () => Placeholder("Installation de logiciels",
-                "Catalogue, packs enregistrables, installation silencieuse via winget, mise à jour de tout.", "Étape 3"), "Étape 3"),
+            new("Nettoyage", "", () => Cleanup),
+            new("Logiciels", "", () => Software),
             new("Debloat", "", () => Placeholder("Debloat et optimisation",
                 "Applis préinstallées, confidentialité, optimisation, confort. Tout est réversible.", "Étape 4"), "Étape 4"),
             new("Anti-adware", "", () => Placeholder("Anti-adware / PUP",
@@ -67,6 +67,8 @@ public sealed partial class MainViewModel : ObservableObject
     public SensorHub Hub { get; }
     public ComponentsViewModel Components { get; }
     public DiagnosticViewModel Diagnostic { get; }
+    public CleanupViewModel Cleanup { get; }
+    public SoftwareViewModel Software { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 
@@ -84,6 +86,8 @@ public sealed partial class MainViewModel : ObservableObject
         CurrentPage = value.Page;
         if (CurrentPage is ComponentsViewModel or HomeViewModel)
             _ = Components.EnsureLoadedAsync();
+        if (CurrentPage is SoftwareViewModel sw)
+            _ = sw.EnsureLoadedAsync();
     }
 
     /// <summary>Met à jour le bandeau d'état du pilote de capteurs.</summary>

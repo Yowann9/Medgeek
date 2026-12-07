@@ -11,6 +11,7 @@
             <conv:SeverityToBrushConverter x:Key="SeverityBrush" />
             <conv:BoolToVisibilityConverter x:Key="BoolVis" />
             <conv:EmptyToCollapsedConverter x:Key="EmptyCollapsed" />
+            <conv:CountToVisibilityConverter x:Key="CountVis" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

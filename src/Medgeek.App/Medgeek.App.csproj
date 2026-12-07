@@ -40,5 +40,7 @@
     <ProjectReference Include="..\Medgeek.Hardware\Medgeek.Hardware.csproj" />
     <ProjectReference Include="..\Medgeek.Diagnostic\Medgeek.Diagnostic.csproj" />
     <ProjectReference Include="..\Medgeek.Reporting\Medgeek.Reporting.csproj" />
+    <ProjectReference Include="..\Medgeek.Cleanup\Medgeek.Cleanup.csproj" />
+    <ProjectReference Include="..\Medgeek.Installer\Medgeek.Installer.csproj" />
   </ItemGroup>
 </Project>

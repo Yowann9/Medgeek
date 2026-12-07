@@ -18,7 +18,7 @@ public static class SampleReport
             WindowsVersion = "Windows 11 Professionnel 24H2 (build 26100.2605)",
             HardwareSummary = "Ordinateur : MSI MPG B550 GAMING PLUS\nProcesseur : AMD Ryzen 9 5900X (12 cœurs / 24 threads)\n" +
                               "Mémoire vive : 32 Go DDR4 2133 MT/s (2 × 16 Go)\nCarte graphique : AMD Radeon RX 9070 XT (15,9 Go)\n" +
-                              "Stockage : Samsung SSD 980 PRO 1TB 931,5 Go — SSD NVMe",
+                              "Stockage : Samsung SSD 980 PRO 1TB — SSD NVMe",
         };
         var sys = new DiagnosticSection("system", "Windows", "");
         sys.Ok("version", "Windows 11 Professionnel 24H2", "Build 26100.2605");

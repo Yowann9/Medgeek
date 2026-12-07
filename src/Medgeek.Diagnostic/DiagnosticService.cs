@@ -149,7 +149,7 @@ public sealed partial class DiagnosticService
     {
         foreach (var d in sheet.Disks)
         {
-            var label = $"{d.Model} ({Units.FormatBytes(d.SizeBytes)})";
+            var label = $"{d.Model} ({Units.FormatDiskCapacity(d.SizeBytes)})";
             if (d.Health == "Défaillant")
                 sec.Add(Severity.Critical, $"health.{d.SerialNumber}", $"Disque défaillant : {d.Model}",
                     "Windows signale ce disque comme défaillant.", "Sauvegarder immédiatement les données et remplacer le disque.");

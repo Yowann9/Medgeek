@@ -24,6 +24,24 @@ public static class Units
             : string.Create(Fr, $"{bytes:0.#} {units[i]}");
     }
 
+    /// <summary>
+    /// Capacité d'un disque comme l'annonce le fabricant (base 1000) : 1 To, 2 To, 500 Go, 256 Go.
+    /// (Windows affiche la même capacité en base 1024 : 931,5 Go pour un SSD de 1 To, ce qui inquiète les clients.)
+    /// </summary>
+    public static string FormatDiskCapacity(double bytes)
+    {
+        if (bytes <= 0) return "—";
+        double tb = bytes / 1e12;
+        if (tb >= 0.995)
+        {
+            var rounded = Math.Round(tb, 1);
+            return Math.Abs(rounded - Math.Round(rounded)) < 0.05
+                ? string.Create(Fr, $"{Math.Round(rounded):0} To")
+                : string.Create(Fr, $"{rounded:0.0} To");
+        }
+        return string.Create(Fr, $"{Math.Round(bytes / 1e9):0} Go");
+    }
+
     /// <summary>Valeur de capteur avec son unité.</summary>
     public static string FormatSensor(SensorKind kind, double? value)
     {

@@ -61,7 +61,10 @@ public static class SpecSheetFormatter
         {
             var kind = string.Join(" ", new[] { disk.MediaType, disk.BusType }.Where(s => !string.IsNullOrWhiteSpace(s) && s != "Inconnu"));
             var label = string.IsNullOrWhiteSpace(kind) ? "" : $" — {kind}";
-            Line(sb, "Stockage", $"{disk.Model} {Units.FormatBytes(disk.SizeBytes)}{label}");
+            // Capacité « fabricant » (1 To) sauf si le modèle l'indique déjà (« Samsung SSD 980 PRO 1TB »)
+            var capacity = Units.FormatDiskCapacity(disk.SizeBytes);
+            var modelHasSize = System.Text.RegularExpressions.Regex.IsMatch(disk.Model, @"\d+\s?(TB|GB|To|Go)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            Line(sb, "Stockage", modelHasSize ? $"{disk.Model}{label}" : $"{disk.Model} {capacity}{label}");
         }
 
         foreach (var mon in sheet.Monitors)

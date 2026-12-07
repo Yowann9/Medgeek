@@ -96,6 +96,45 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : diagnostic", ex);
             }
 
+            // Nettoyage et logiciels : ANALYSE SEULE (rien n'est supprimé, désactivé ni installé)
+            try
+            {
+                var sb = new StringBuilder();
+                await _main.Cleanup.Files.AnalyzeAsync();
+                sb.AppendLine("== Fichiers inutiles (analyse seule)");
+                foreach (var c in _main.Cleanup.Files.Categories)
+                    sb.AppendLine($"  [{(c.IsSelected ? "x" : " ")}] {c.Name} : {c.SizeText} ({c.RiskText}){(c.Warning is null ? "" : " — " + c.Warning)}");
+                sb.AppendLine("  " + _main.Cleanup.Files.Status);
+
+                _main.Cleanup.Startup.RefreshCommand.Execute(null);
+                sb.AppendLine($"== Démarrage : {_main.Cleanup.Startup.Status}");
+                foreach (var e in _main.Cleanup.Startup.Entries)
+                    sb.AppendLine($"  [{(e.IsEnabled ? "actif" : "désactivé")}] {e.Name} — {e.Location} — {e.Command}");
+
+                await _main.Cleanup.Programs.RefreshAsync();
+                sb.AppendLine($"== Programmes : {_main.Cleanup.Programs.Status}");
+                foreach (var p in _main.Cleanup.Programs.All.Take(400))
+                    sb.AppendLine($"  {p.Name} | {p.Publisher} | {p.Version} | MSI={p.IsMsi} | {p.UninstallString}");
+
+                await _main.Cleanup.Registry.ScanAsync();
+                sb.AppendLine($"== Registre : {_main.Cleanup.Registry.Status}");
+                foreach (var r in _main.Cleanup.Registry.Issues)
+                    sb.AppendLine($"  {r.Issue.Category} | {r.Issue.Description} | {r.Issue.KeyPath} | {r.Issue.ValueName} | {r.Issue.Reason}");
+
+                await _main.Software.EnsureLoadedAsync();
+                sb.AppendLine($"== Logiciels : {_main.Software.Summary()}");
+
+                File.WriteAllText(Path.Combine(OutputDirectory, "maintenance.txt"), sb.ToString(), Encoding.UTF8);
+                Line($"Nettoyage (analyse) : {_main.Cleanup.Files.Status}");
+                Line($"Démarrage : {_main.Cleanup.Startup.Entries.Count} entrée(s) ; programmes : {_main.Cleanup.Programs.All.Count} ; registre : {_main.Cleanup.Registry.Issues.Count} entrée(s) orpheline(s)");
+                Line($"Logiciels : {_main.Software.Summary()}");
+            }
+            catch (Exception ex)
+            {
+                Line($"Nettoyage / logiciels ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : nettoyage / logiciels", ex);
+            }
+
             int index = 1;
             foreach (var item in _main.Items)
             {

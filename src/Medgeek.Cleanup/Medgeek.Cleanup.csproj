@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module Nettoyage : fichiers inutiles, démarrage, désinstallation, registre prudent -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>Medgeek.Cleanup</RootNamespace>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- System.ServiceProcess.ServiceController : MIT (Microsoft) — arrêt/redémarrage de Windows Update -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Medgeek.Core\Medgeek.Core.csproj" />
+    <ProjectReference Include="..\Medgeek.Diagnostic\Medgeek.Diagnostic.csproj" />
+  </ItemGroup>
+</Project>

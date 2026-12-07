@@ -32,6 +32,22 @@ public sealed class AppServices : IDisposable
     public WmiInventoryService Inventory { get; }
     public ThresholdEvaluator Evaluator { get; private set; }
 
+    /// <summary>Espace libéré pendant la session (pour le rapport final).</summary>
+    public long SessionFreedBytes { get; set; }
+
+    private Task<string?>? _restorePoint;
+
+    /// <summary>
+    /// Crée UN point de restauration par session, avant la première modification du PC.
+    /// Renvoie null si réussi, sinon le message d'erreur (l'action continue : le point de
+    /// restauration est une sécurité supplémentaire, les sauvegardes propres à chaque module restent faites).
+    /// </summary>
+    public Task<string?> EnsureRestorePointAsync() =>
+        _restorePoint ??= Task.Run(() => Medgeek.Diagnostic.RestorePoint.Create($"Medgeek - intervention du {DateTime.Now:dd/MM/yyyy HH:mm}"));
+
+    /// <summary>Catalogue des logiciels (data\catalogue-logiciels.json à côté de l'exe).</summary>
+    public string CatalogFile => System.IO.Path.Combine(Paths.DataDirectory, "catalogue-logiciels.json");
+
     /// <summary>À appeler après modification des seuils.</summary>
     public void ReloadThresholds() => Evaluator = new ThresholdEvaluator(Settings.Thresholds);
 

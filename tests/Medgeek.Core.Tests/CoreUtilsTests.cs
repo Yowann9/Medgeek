@@ -54,6 +54,20 @@ public class UnitsTests
     }
 }
 
+public class DiskCapacityTests
+{
+    [Theory]
+    [InlineData(1_000_204_886_016, "1 To")]
+    [InlineData(2_000_398_934_016, "2 To")]
+    [InlineData(500_107_862_016, "500 Go")]
+    [InlineData(256_060_514_304, "256 Go")]
+    [InlineData(1_500_000_000_000, "1,5 To")]
+    [InlineData(4_000_787_030_016, "4 To")]
+    [InlineData(0, "—")]
+    public void Capacite_fabricant(double bytes, string expected) =>
+        Assert.Equal(expected, Units.FormatDiskCapacity(bytes));
+}
+
 public class BatteryTests
 {
     [Fact]
@@ -100,7 +114,8 @@ public class SpecSheetTests
         Assert.Contains("Processeur : AMD Ryzen 5 5600X (6 cœurs / 12 threads, 4,65 GHz)", text);
         Assert.Contains("Mémoire vive : 16 Go DDR4 3200 MT/s (2 × 8 Go)", text);
         Assert.Contains("Carte graphique : NVIDIA GeForce RTX 3060 (12 Go)", text);
-        Assert.Contains("Stockage : Samsung SSD 980 1TB 931,5 Go — SSD NVMe", text);
+        Assert.Contains("Stockage : Samsung SSD 980 1TB — SSD NVMe", text);
+        Assert.DoesNotContain("931", text);
         Assert.Contains("BIOS : AMI 3607 du 01/03/2024", text);
         Assert.Contains("Carte mère : ASUS TUF GAMING B550-PLUS", text);
         Assert.Contains("Nom du PC : PC-CLIENT", text);

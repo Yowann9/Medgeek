@@ -8,7 +8,11 @@ namespace Medgeek.Diagnostic;
 /// <param name="Command">Commande lancée.</param>
 /// <param name="Location">Où elle est déclarée (clé de registre ou dossier Démarrage).</param>
 /// <param name="Enabled">Faux si désactivée dans le Gestionnaire des tâches.</param>
-public sealed record StartupEntry(string Name, string Command, string Location, bool Enabled);
+/// <param name="ApprovedHive">Ruche où est stocké l'état activé/désactivé (HKLM ou HKCU).</param>
+/// <param name="ApprovedKey">Clé StartupApproved correspondante.</param>
+/// <param name="ApprovedValue">Nom de la valeur dans cette clé.</param>
+public sealed record StartupEntry(string Name, string Command, string Location, bool Enabled,
+    string ApprovedHive = "", string ApprovedKey = "", string ApprovedValue = "");
 
 /// <summary>
 /// Liste les programmes au démarrage, comme l'onglet « Démarrage » du Gestionnaire des tâches :
@@ -41,7 +45,7 @@ public static class StartupInventory
             {
                 if (string.IsNullOrEmpty(name)) continue;
                 var cmd = key.GetValue(name)?.ToString() ?? "";
-                list.Add(new StartupEntry(name, cmd, label, IsEnabled(approved, name)));
+                list.Add(new StartupEntry(name, cmd, label, IsEnabled(approved, name), HiveName(hive), approvedPath, name));
             }
         }
         catch (Exception ex) { AppLog.Warn($"Lecture du démarrage ({label})", ex); }
@@ -57,7 +61,8 @@ public static class StartupInventory
             {
                 var name = Path.GetFileName(file);
                 if (name.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
-                list.Add(new StartupEntry(Path.GetFileNameWithoutExtension(file), file, label, IsEnabled(approved, name)));
+                list.Add(new StartupEntry(Path.GetFileNameWithoutExtension(file), file, label, IsEnabled(approved, name),
+                    HiveName(hive), $@"{Approved}\StartupFolder", name));
             }
         }
         catch (Exception ex) { AppLog.Warn($"Lecture du démarrage ({label})", ex); }
@@ -67,6 +72,22 @@ public static class StartupInventory
     /// StartupApproved : 12 octets ; le premier vaut 2 ou 6 si activé, 3 ou 7 si désactivé.
     /// Absence de valeur = activé.
     /// </summary>
+    private static string HiveName(RegistryKey hive) => hive == Registry.LocalMachine ? "HKLM" : "HKCU";
+
+    /// <summary>
+    /// Active ou désactive une entrée exactement comme le Gestionnaire des tâches (valeur StartupApproved).
+    /// L'entrée elle-même n'est jamais supprimée : réversible à tout moment.
+    /// </summary>
+    public static void SetEnabled(StartupEntry entry, bool enabled)
+    {
+        var hive = entry.ApprovedHive == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser;
+        using var key = hive.CreateSubKey(entry.ApprovedKey, writable: true);
+        key.SetValue(entry.ApprovedValue,
+            Medgeek.Core.Maintenance.MaintenanceRules.StartupApprovedValue(enabled, DateTime.UtcNow),
+            RegistryValueKind.Binary);
+        AppLog.Info($"Démarrage : « {entry.Name} » {(enabled ? "activé" : "désactivé")} ({entry.Location}).");
+    }
+
     internal static bool IsEnabled(RegistryKey? approved, string name) =>
         Medgeek.Core.Diagnostics.DiagnosticRules.IsStartupEnabled(approved?.GetValue(name) as byte[]);
 }

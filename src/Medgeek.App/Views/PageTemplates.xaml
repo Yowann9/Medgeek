@@ -2,7 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:Medgeek.App.ViewModels"
                     xmlns:ctl="clr-namespace:Medgeek.App.Controls"
-                    xmlns:core="clr-namespace:Medgeek.Core;assembly=Medgeek.Core">
+                    xmlns:core="clr-namespace:Medgeek.Core;assembly=Medgeek.Core"
+                    xmlns:cleanup="clr-namespace:Medgeek.Cleanup;assembly=Medgeek.Cleanup">
     <!-- Chaque page est un DataTemplate associé à son ViewModel (pattern MVVM). -->
 
     <!-- Puce de filtre dans une ListBox horizontale -->
@@ -332,6 +333,318 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- ================================================================ NETTOYAGE -->
+    <Style x:Key="Badge" TargetType="Border">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="7,1" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{StaticResource BgBrush}" />
+    </Style>
+
+    <DataTemplate DataType="{x:Type vm:CleanupViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Style="{StaticResource PageTitle}" Text="Nettoyage" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Analyse d'abord, nettoyage ensuite sur confirmation. Un point de restauration est créé avant la première modification." />
+                <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+                         Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}" Margin="0,0,0,10">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:CleanupTab}">
+                            <TextBlock Text="{Binding Label}" FontSize="13.5" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+            <ContentControl Content="{Binding SelectedTab.Page}" Focusable="False" />
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- Fichiers inutiles -->
+    <DataTemplate DataType="{x:Type vm:FilesCleanupViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Command="{Binding AnalyzeCommand}" Content="Analyser" />
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding CleanCommand}" Content="Nettoyer la sélection" />
+                    <Button Command="{Binding CancelCommand}" Content="Arrêter"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" />
+                <TextBlock Text="{Binding TotalText}" FontWeight="SemiBold" Margin="0,4,0,10"
+                           Visibility="{Binding Analyzed, Converter={StaticResource BoolVis}}" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Categories}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:CategoryRow}">
+                            <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="220" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                                    <StackPanel Grid.Column="1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <Border Style="{StaticResource Badge}">
+                                                <TextBlock Text="{Binding RiskText}" FontSize="11.5"
+                                                           Foreground="{Binding RiskSeverity, Converter={StaticResource SeverityBrush}}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                        <TextBlock Text="{Binding Warning}" Foreground="{StaticResource WarnBrush}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None"
+                                                   Visibility="{Binding Warning, Converter={StaticResource EmptyCollapsed}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding ResultText}" HorizontalAlignment="Right" Foreground="{StaticResource OkBrush}"
+                                                   FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" TextAlignment="Right"
+                                                   Visibility="{Binding ResultText, Converter={StaticResource EmptyCollapsed}}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- Démarrage -->
+    <DataTemplate DataType="{x:Type vm:StartupViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Command="{Binding RefreshCommand}" Content="Actualiser" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,10" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Border Style="{StaticResource Card}">
+                    <ItemsControl ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:StartupRow}">
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="260" />
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{Binding IsEnabled}" ToolTip="Coché = lancé au démarrage" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Location}" Style="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Command}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center"
+                                               FontFamily="{StaticResource MonoFont}" ToolTip="{Binding Command}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- Programmes -->
+    <DataTemplate DataType="{x:Type vm:ProgramsViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <WrapPanel Margin="0,0,0,8">
+                    <TextBlock Text="Rechercher" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" Width="280" Margin="0,0,10,0" />
+                    <Button Command="{Binding RefreshCommand}" Content="Actualiser" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,10" />
+            </StackPanel>
+            <Border Style="{StaticResource Card}" Padding="10">
+                <ListBox ItemsSource="{Binding Filtered}" Background="Transparent" BorderThickness="0"
+                         VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="8,5">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2Brush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type cleanup:InstalledProgram}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="120" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Version}" Style="{StaticResource Muted}" FontSize="12" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding Publisher}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding InstallDate, StringFormat='{}{0:dd/MM/yyyy}'}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Content="Désinstaller" Padding="10,4" Margin="0"
+                                        Command="{Binding DataContext.UninstallCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- Registre -->
+    <DataTemplate DataType="{x:Type vm:RegistryViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Command="{Binding ScanCommand}" Content="Analyser" />
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding FixCommand}" Content="Corriger la sélection" />
+                    <Button Command="{Binding RestoreCommand}" Content="Restaurer la dernière sauvegarde" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,10" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Issues}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:IssueRow}">
+                            <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None">
+                                            <Run Text="{Binding Issue.Category, Mode=OneWay}" Foreground="{StaticResource AccentBrush}" /><Run Text=" — " /><Run Text="{Binding Issue.Description, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Issue.Reason}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                        <TextBlock Text="{Binding Issue.KeyPath}" Style="{StaticResource Muted}" FontSize="11.5" FontFamily="{StaticResource MonoFont}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- ================================================================ LOGICIELS -->
+    <DataTemplate DataType="{x:Type vm:SoftwareViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Style="{StaticResource PageTitle}" Text="Logiciels" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Installation silencieuse et à la chaîne avec winget, le gestionnaire officiel de Microsoft : sources officielles, sans barres d'outils." />
+                <Border Style="{StaticResource Card}" Padding="14,10">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Installer winget" Command="{Binding InstallWingetCommand}"
+                                Visibility="{Binding WingetMissing, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="{Binding WingetStatus}" VerticalAlignment="Center" TextWrapping="Wrap" TextTrimming="None" />
+                    </DockPanel>
+                </Border>
+                <WrapPanel Margin="0,0,0,6">
+                    <TextBlock Text="Pack" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,6" />
+                    <ListBox ItemsSource="{Binding Packs}" SelectedItem="{Binding SelectedPack}"
+                             Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" FontSize="13" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Button Content="Tout décocher" Command="{Binding ClearSelectionCommand}" Padding="10,4" Margin="6,0,0,6" />
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Style="{StaticResource AccentButton}" Content="Installer la sélection" Command="{Binding InstallCommand}" />
+                    <Button Content="Tout mettre à jour" Command="{Binding UpgradeAllCommand}" />
+                    <Button Content="Actualiser" Command="{Binding RefreshCommand}" />
+                    <Button Content="Arrêter" Command="{Binding CancelCommand}" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" />
+                    <TextBox Text="{Binding NewPackName, UpdateSourceTrigger=PropertyChanged}" Width="200" Margin="16,0,8,0"
+                             ToolTip="Nom du nouveau pack (logiciels cochés)" />
+                    <Button Content="Enregistrer comme pack" Command="{Binding SavePackCommand}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,8" />
+            </StackPanel>
+
+            <!-- Journal des erreurs / mises à jour -->
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" MaxHeight="150" Padding="10"
+                    Visibility="{Binding Log.Count, Converter={StaticResource CountVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Log}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="12" TextWrapping="Wrap" TextTrimming="None" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:AppGroup}">
+                            <Border Style="{StaticResource Card}" Width="420" Margin="0,0,12,12" VerticalAlignment="Top" Padding="14,12">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Category}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Apps}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:AppRow}">
+                                                <Grid Margin="0,3" ToolTip="{Binding Description}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="30" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" />
+                                                        <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" Margin="0,3,10,0" BorderThickness="0"
+                                                                     Background="{StaticResource Surface2Brush}" Foreground="{StaticResource AccentBrush}"
+                                                                     Visibility="{Binding IsWorking, Converter={StaticResource BoolVis}}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" MaxWidth="170"
+                                                               Foreground="{Binding StatusLevel, Converter={StaticResource SeverityBrush}}" ToolTip="{Binding Status}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </ScrollViewer>
         </DockPanel>
     </DataTemplate>
