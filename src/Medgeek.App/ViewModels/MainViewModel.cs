@@ -43,6 +43,7 @@ public sealed partial class MainViewModel : ObservableObject
         Adware = new AdwareViewModel(services);
         Stress = new StressViewModel(services);
         Benchmark = new BenchmarkViewModel(services, Components);
+        Uninstaller = new UninstallerViewModel(services);
 
         Items =
         [
@@ -52,6 +53,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Capteurs", "", () => new SensorsViewModel(Hub)),
             new("Nettoyage", "", () => Cleanup),
             new("Logiciels", "", () => Software),
+            new("Désinstallation", "\uE74D", () => Uninstaller),
             new("Debloat", "", () => Debloat),
             new("Anti-adware", "", () => Adware),
             new("Stress tests", "", () => Stress),
@@ -75,6 +77,7 @@ public sealed partial class MainViewModel : ObservableObject
     public AdwareViewModel Adware { get; }
     public StressViewModel Stress { get; }
     public BenchmarkViewModel Benchmark { get; }
+    public UninstallerViewModel Uninstaller { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 
@@ -98,6 +101,8 @@ public sealed partial class MainViewModel : ObservableObject
             _ = db.EnsureScannedAsync();
         if (CurrentPage is AdwareViewModel adw)
             _ = adw.EnsureScannedAsync();
+        if (CurrentPage is UninstallerViewModel un)
+            _ = un.EnsureLoadedAsync();
     }
 
     /// <summary>Met à jour le bandeau d'état du pilote de capteurs.</summary>

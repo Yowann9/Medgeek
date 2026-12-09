@@ -12,7 +12,7 @@ namespace Medgeek.Stress;
 internal sealed class CpuBench
 {
     public const int Particles = 2_000_000;
-    private const int Attractors = 16;
+    private const int Attractors = 160;
 
     private readonly float[] _px = new float[Particles], _py = new float[Particles], _pz = new float[Particles];
     private readonly float[] _vx = new float[Particles], _vy = new float[Particles], _vz = new float[Particles];

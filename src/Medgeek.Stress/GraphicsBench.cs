@@ -236,7 +236,7 @@ internal sealed class GraphicsBench : IDisposable
     private void SetFrame(SceneSettings s, float time)
     {
         // Caméra : tour lent de la scène, en surplomb
-        var radius = s.GridSide * 1.6f + 40;
+        var radius = MathF.Min(s.GridSide * 1.6f + 40, 420f); // caméra dans la scène : le reste est quand même traité (charge géométrique)
         Span<float> cb =
         [
             MathF.Sin(time * 0.15f) * radius, 45 + 15 * MathF.Sin(time * 0.2f), MathF.Cos(time * 0.15f) * radius, time,

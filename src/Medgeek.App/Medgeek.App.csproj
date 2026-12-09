@@ -45,5 +45,6 @@
     <ProjectReference Include="..\Medgeek.Debloat\Medgeek.Debloat.csproj" />
     <ProjectReference Include="..\Medgeek.Adware\Medgeek.Adware.csproj" />
     <ProjectReference Include="..\Medgeek.Stress\Medgeek.Stress.csproj" />
+    <ProjectReference Include="..\Medgeek.Uninstaller\Medgeek.Uninstaller.csproj" />
   </ItemGroup>
 </Project>

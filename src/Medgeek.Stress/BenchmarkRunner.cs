@@ -14,8 +14,8 @@ public sealed record BenchProgress(string Test, int Index, int Count, double Sec
 /// </summary>
 public sealed class BenchmarkRunner : IDisposable
 {
-    private static readonly SceneSettings Gt1 = new("Test graphique 1 — géométrie", 420, 10, 0, 2);
-    private static readonly SceneSettings Gt2 = new("Test graphique 2 — éclairage et effets", 140, 40, 4, 8);
+    private static readonly SceneSettings Gt1 = new("Test graphique 1 — géométrie", 1000, 20, 0, 2);
+    private static readonly SceneSettings Gt2 = new("Test graphique 2 — éclairage et effets", 160, 200, 8, 12);
 
     private readonly StressLimits _limits;
     private readonly CancellationTokenSource _cts = new();

@@ -74,7 +74,7 @@ public sealed class QuarantineService
         }
 
         _store.Save(session);
-        AppLog.Info($"Anti-adware : {done} élément(s) traité(s), {errors.Count} erreur(s), séance {session.Id}.");
+        AppLog.Info($"Quarantaine : {done} élément(s) traité(s), {errors.Count} erreur(s), séance {session.Id}.");
         return new QuarantineResult(session, done, errors);
     }
 

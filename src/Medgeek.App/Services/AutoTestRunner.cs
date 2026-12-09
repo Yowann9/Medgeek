@@ -178,6 +178,32 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : anti-adware", ex);
             }
 
+            // Désinstallation : INVENTAIRE SEUL (rien n'est désinstallé) + recherche des restes à blanc
+            try
+            {
+                await _main.Uninstaller.EnsureLoadedAsync();
+                var sb = new StringBuilder();
+                sb.AppendLine($"== Désinstallation (inventaire seul) : {_main.Uninstaller.Status}");
+                var programs = Medgeek.Uninstaller.AppInventory.ListPrograms();
+                foreach (var p in programs)
+                    sb.AppendLine($"  {p.Name} | {p.Publisher} | {p.Version} | {Medgeek.Core.Uninstall.UninstallRules.Label(p.Kind)} | {p.InstallLocation}");
+                // Restes « à blanc » des 5 premiers programmes : ce qui serait proposé APRÈS leur désinstallation
+                foreach (var p in programs.Take(5))
+                {
+                    var others = programs.Where(o => o != p).ToList();
+                    var found = Medgeek.Uninstaller.LeftoverScanner.Scan(p, others, CancellationToken.None);
+                    sb.AppendLine($"== Restes à blanc pour {p.Name} : {found.Count}");
+                    foreach (var l in found) sb.AppendLine($"    {l.Confidence} | {l.Detection.Category} | {l.Detection.Location} | {l.Detection.Detail}");
+                }
+                File.WriteAllText(Path.Combine(OutputDirectory, "desinstallation.txt"), sb.ToString(), Encoding.UTF8);
+                Line($"Désinstallation (inventaire) : {_main.Uninstaller.Status}");
+            }
+            catch (Exception ex)
+            {
+                Line($"Désinstallation ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : désinstallation", ex);
+            }
+
             // Stress : mini-test de 25 s (processeur grand jeu de données + 10 % de la RAM libre + GPU + VRAM, charge variable),
             // pour vérifier le moteur et l'arrêt automatique. Sans danger : surveillé comme un vrai test.
             try

@@ -369,7 +369,7 @@ public static class AdwareScanner
 }
 
 /// <summary>Chemins de registre complets (HKEY_… ou HKLM/HKCU).</summary>
-internal static class RegistryPaths
+public static class RegistryPaths
 {
     public static (RegistryKey? Hive, string SubKey) Split(string full)
     {
@@ -404,7 +404,7 @@ internal static class RegistryPaths
 }
 
 /// <summary>Lecture et réparation des raccourcis .lnk (objet COM WScript.Shell de Windows).</summary>
-internal static class ShortcutOps
+public static class ShortcutOps
 {
     private static dynamic Shell() =>
         Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("WScript.Shell indisponible"))!;
