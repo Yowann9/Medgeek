@@ -64,6 +64,10 @@ public sealed class ThresholdEvaluator
         if (SensorText.IsLimit(reading.Name))
             return Severity.Info;
 
+        // Entrée de carte mère sans sonde (valeur figée et impossible) : grisée, jamais rouge
+        if (SensorText.IsUnpluggedProbe(reading))
+            return Severity.Unknown;
+
         var rule = FindRule(reading);
         if (rule is null)
             return Severity.Ok;

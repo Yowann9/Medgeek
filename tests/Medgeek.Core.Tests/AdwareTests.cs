@@ -230,3 +230,24 @@ public class AdwareTests
         Assert.False(D("Hosts", "hosts", DetectionKind.Hosts).CanAct);
     }
 }
+
+public class SondesNonBrancheesTests
+{
+    private static Medgeek.Core.Sensors.SensorReading R(string name, double v, double mn, double mx,
+        Medgeek.Core.Sensors.HardwareCategory cat = Medgeek.Core.Sensors.HardwareCategory.Motherboard) =>
+        new("id", "Nuvoton NCT6793D", cat, name, Medgeek.Core.Sensors.SensorKind.Temperature, v, mn, mx);
+
+    [Fact]
+    public void Entree_figee_impossible_grisee()
+    {
+        var eval = new Medgeek.Core.Sensors.ThresholdEvaluator(Medgeek.Core.Sensors.ThresholdEvaluator.DefaultRules());
+        Assert.Equal(Severity.Unknown, eval.Evaluate(R("Temperature #6", 93, 93, 93)));
+        Assert.Equal(Severity.Unknown, eval.Evaluate(R("Temperature #3", 3, 3, 3)));
+        // Une sonde qui bouge reste surveillée normalement
+        Assert.NotEqual(Severity.Unknown, eval.Evaluate(R("Temperature #6", 93, 90, 93)));
+        // Valeur plausible figée : surveillée
+        Assert.Equal(Severity.Ok, eval.Evaluate(R("Temperature #2", 25, 25, 25)));
+        // Jamais pour le processeur
+        Assert.NotEqual(Severity.Unknown, eval.Evaluate(R("Temperature #6", 93, 93, 93, Medgeek.Core.Sensors.HardwareCategory.Cpu)));
+    }
+}

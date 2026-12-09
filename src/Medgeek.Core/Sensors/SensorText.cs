@@ -25,6 +25,19 @@ public static class SensorText
         || sensorName.Contains("Critical Temperature", StringComparison.OrdinalIgnoreCase)
         || sensorName.Contains("Threshold", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Entrée de température générique d'une puce de carte mère (« Temperature #6 ») qui ne bouge
+    /// jamais et affiche une valeur impossible (3 °C, 93 °C, 127 °C…) : aucune sonde n'y est
+    /// branchée, le chiffre ne veut rien dire. Ces entrées ne déclenchent pas d'alerte.
+    /// </summary>
+    public static bool IsUnpluggedProbe(SensorReading r) =>
+        r.Category == HardwareCategory.Motherboard
+        && r.Kind == SensorKind.Temperature
+        && System.Text.RegularExpressions.Regex.IsMatch(r.Name, @"^(Temperature|AUXTIN|SYSTIN|PECI Agent)\s*#?\d*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        && r.Value is double v && r.Min is double mn && r.Max is double mx
+        && mn == mx && mx == v
+        && (v <= 10 || v >= 85);
+
     /// <summary>Comparaison « naturelle » : Core #2 avant Core #10.</summary>
     public static int NaturalCompare(string? a, string? b)
     {
