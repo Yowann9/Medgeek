@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
         Debloat = new DebloatViewModel(services);
         Adware = new AdwareViewModel(services);
         Stress = new StressViewModel(services);
+        Benchmark = new BenchmarkViewModel(services, Components);
 
         Items =
         [
@@ -54,6 +55,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Debloat", "", () => Debloat),
             new("Anti-adware", "", () => Adware),
             new("Stress tests", "", () => Stress),
+            new("Benchmark", "\uEC4A", () => Benchmark),
             new("Intervention", "", () => Placeholder("Intervention complète",
                 "Assistant guidé de bout en bout, journal d'intervention et rapport client PDF avant/après.", "Étape 7"), "Étape 7"),
             new("Paramètres", "", () => new SettingsViewModel(services, RefreshDriverState, () => RunAutoTest?.Invoke() ?? Task.CompletedTask)),
@@ -72,6 +74,7 @@ public sealed partial class MainViewModel : ObservableObject
     public DebloatViewModel Debloat { get; }
     public AdwareViewModel Adware { get; }
     public StressViewModel Stress { get; }
+    public BenchmarkViewModel Benchmark { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 

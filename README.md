@@ -19,6 +19,7 @@ logiciels, stress tests et rapport client — dans une seule application portabl
 | 4 | Debloat (avec annulation par séance) | ✅ livré |
 | 5 | Anti-adware (règles JSON, heuristiques, Defender, quarantaine) | ✅ livré |
 | 6 | Stress tests CPU / RAM / GPU avec arrêt automatique | ✅ livré |
+| 6 bis | Benchmark 3D façon Time Spy (score graphique / processeur / global, classement des PC) | ✅ livré |
 | 7 | Assistant « Intervention complète », finitions | à venir |
 
 ## Récupérer l'exe

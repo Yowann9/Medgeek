@@ -196,6 +196,22 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : stress", ex);
             }
 
+            // Benchmark raccourci (5 s par test, non enregistré dans le classement) : vérifie les scènes 3D
+            try
+            {
+                var b = await _main.Benchmark.RunAsync(TimeSpan.FromSeconds(5), save: false);
+                if (b is not null)
+                {
+                    Line($"Benchmark (5 s/test) : global {b.TotalScore}, graphique {b.GraphicsScore}, processeur {b.CpuScore}, valable {b.Valid} {b.Note}");
+                    foreach (var t in b.Tests) Line($"   {t.Name} : {t.Fps:0.0} ({t.Frames} en {t.Seconds:0.0} s)");
+                }
+            }
+            catch (Exception ex)
+            {
+                Line($"Benchmark ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : benchmark", ex);
+            }
+
             int index = 1;
             foreach (var item in _main.Items)
             {

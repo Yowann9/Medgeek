@@ -175,3 +175,41 @@ public class StressTests
         Assert.True(new StopReason(StopKind.ErreurWhea, "x").IsFailure);
     }
 }
+
+public class BenchmarkTests
+{
+    [Fact]
+    public void Scores()
+    {
+        Assert.Equal(0, Medgeek.Core.Benchmark.BenchmarkScoring.Graphics());
+        // Moyenne harmonique de 60 et 120 = 80
+        Assert.Equal((int)Math.Round(165.0 * 80), Medgeek.Core.Benchmark.BenchmarkScoring.Graphics(60, 120));
+        Assert.Equal(9000, Medgeek.Core.Benchmark.BenchmarkScoring.Cpu(30));
+        // Global : pondération 85/15, harmonique
+        var total = Medgeek.Core.Benchmark.BenchmarkScoring.Total(13200, 9000);
+        Assert.True(total < 13200 && total > 9000);
+        Assert.Equal((int)Math.Round(1 / (0.85 / 13200 + 0.15 / 9000)), total);
+        Assert.Equal(0, Medgeek.Core.Benchmark.BenchmarkScoring.Total(0, 9000));
+        Assert.Equal(5000, Medgeek.Core.Benchmark.BenchmarkScoring.Total(5000, 0));
+    }
+
+    [Fact]
+    public void Classement_et_historique()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "medgeek-bench-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var h = new Medgeek.Core.Benchmark.BenchmarkHistory(Path.Combine(dir, "benchmarks.json"));
+            Assert.Empty(h.Load());
+            h.Add(new Medgeek.Core.Benchmark.BenchmarkRun { TotalScore = 10000, Machine = "A" });
+            h.Add(new Medgeek.Core.Benchmark.BenchmarkRun { TotalScore = 5000, Machine = "B" });
+            h.Add(new Medgeek.Core.Benchmark.BenchmarkRun { TotalScore = 99999, Machine = "C", Valid = false });
+            var all = h.Load();
+            Assert.Equal(3, all.Count);
+            var mine = new Medgeek.Core.Benchmark.BenchmarkRun { TotalScore = 7000 };
+            Assert.Equal(2, Medgeek.Core.Benchmark.BenchmarkScoring.Rank(mine, all)); // le passage non valable ne compte pas
+            Assert.Equal("Jeu en 1440p, réglages élevés", Medgeek.Core.Benchmark.BenchmarkScoring.Tier(10000));
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+}

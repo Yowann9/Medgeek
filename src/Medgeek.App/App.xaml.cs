@@ -101,7 +101,7 @@ public partial class App : Application
     {
         AppLog.Info("Fermeture de Medgeek : remise en état du PC.");
         // Un stress test en cours est arrêté avant tout le reste
-        try { (MainWindow?.DataContext as MainViewModel)?.Stress.Abort(); } catch { /* fermeture quand même */ }
+        try { (MainWindow?.DataContext as MainViewModel)?.Stress.Abort(); (MainWindow?.DataContext as MainViewModel)?.Benchmark.Abort(); } catch { /* fermeture quand même */ }
         _services?.Dispose();
         base.OnExit(e);
     }

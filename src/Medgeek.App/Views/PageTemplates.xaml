@@ -1197,4 +1197,146 @@
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>
+
+    <!-- ================================================================ BENCHMARK -->
+    <DataTemplate DataType="{x:Type vm:BenchmarkViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" Text="Benchmark" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Score graphique, processeur et global, à comparer entre les PC testés avec Medgeek. Scènes 3D Direct3D 11 en 2560 × 1440." />
+
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="2*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Aperçu de la scène -->
+                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0" ClipToBounds="True">
+                        <Grid>
+                            <Viewbox Stretch="Uniform">
+                                <Grid Width="640" Height="360">
+                                    <Rectangle Fill="#40000000" RadiusX="16" RadiusY="16" />
+                                    <Image Source="{Binding Preview}" Stretch="UniformToFill" />
+                                    <TextBlock Text="L'aperçu de la scène apparaîtra ici pendant le test." Style="{StaticResource Muted}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                                </Grid>
+                            </Viewbox>
+                            <Border VerticalAlignment="Bottom" Background="#99000000" Padding="16,10" CornerRadius="0,0,16,16"
+                                    Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CurrentFps}" FontWeight="SemiBold" FontFamily="{StaticResource MonoFont}" />
+                                    <TextBlock Text="{Binding CurrentTest}" />
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- Lancement et score -->
+                    <StackPanel Grid.Column="1">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Nom du client ou du PC (facultatif)" Style="{StaticResource Muted}" FontSize="12.5" Margin="0,0,0,6" />
+                                <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"
+                                         IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}" />
+                                <WrapPanel>
+                                    <Button Style="{StaticResource AccentButton}" Command="{Binding StartCommand}" Content="Lancer le benchmark" />
+                                    <Button Command="{Binding StopCommand}" Content="Arrêter" />
+                                </WrapPanel>
+                                <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" BorderThickness="0" Margin="0,8,0,8"
+                                             Background="{StaticResource Surface2Brush}" Foreground="{StaticResource AccentBrush}"
+                                             Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" />
+                                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Visibility="{Binding HasResult, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Score Medgeek" Style="{StaticResource Muted}" FontSize="13" />
+                                <TextBlock Text="{Binding TotalScore}" FontFamily="{StaticResource DisplayFont}" FontSize="52" FontWeight="Bold" />
+                                <TextBlock Text="{Binding Tier}" Foreground="{StaticResource AccentHoverBrush}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" />
+                                <UniformGrid Columns="2" Margin="0,14,0,4">
+                                    <StackPanel>
+                                        <TextBlock Text="Graphique" Style="{StaticResource Muted}" FontSize="12.5" />
+                                        <TextBlock Text="{Binding GraphicsScore}" FontSize="24" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="Processeur" Style="{StaticResource Muted}" FontSize="12.5" />
+                                        <TextBlock Text="{Binding CpuScore}" FontSize="24" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </UniformGrid>
+                                <TextBlock Text="{Binding ResultNote}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <Border Style="{StaticResource Card}" Visibility="{Binding HasResult, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Détail" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl ItemsSource="{Binding ResultLines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Muted}" Margin="0,2" TextWrapping="Wrap" TextTrimming="None" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Content="Dossier des résultats" Command="{Binding OpenHistoryCommand}" Margin="0" />
+                            <TextBlock Text="Classement des PC testés" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="0" />
+                        </DockPanel>
+                        <TextBlock Text="Aucun PC testé pour l'instant : le premier benchmark lancera le classement." Style="{StaticResource Muted}"
+                                   Visibility="{Binding History.Count, Converter={StaticResource CountVis}, ConverterParameter=empty}" />
+                        <ItemsControl ItemsSource="{Binding History}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:BenchHistoryRow}">
+                                    <Grid Margin="0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="280" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="90" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Hardware}" Style="{StaticResource Muted}" FontSize="12" />
+                                        </StackPanel>
+                                        <Grid Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Height="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{Binding BarWidth}" />
+                                                <ColumnDefinition Width="{Binding BarRest}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" CornerRadius="5" Background="{StaticResource SurfaceBrush}" />
+                                            <Border CornerRadius="5">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{StaticResource MutedBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                            </Border>
+                                        </Grid>
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding Score}" FontWeight="Bold" FontSize="16" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding Date}" Style="{StaticResource Muted}" FontSize="11.5" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
 </ResourceDictionary>
