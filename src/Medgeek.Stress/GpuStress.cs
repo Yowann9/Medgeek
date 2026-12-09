@@ -69,7 +69,7 @@ internal sealed class GpuStress : IDisposable
         AdapterName = best.Description1.Description;
 
         D3D11.D3D11CreateDevice(best, DriverType.Unknown, DeviceCreationFlags.None,
-            [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0], out var device, out var context).CheckError();
+            [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0], out ID3D11Device device, out ID3D11DeviceContext context).CheckError();
         best.Dispose();
         _device = device;
         _context = context;
@@ -80,7 +80,7 @@ internal sealed class GpuStress : IDisposable
         var initial = new float[Elements * 4];
         var rnd = new Random(58);
         for (int i = 0; i < initial.Length; i++) initial[i] = (float)rnd.NextDouble();
-        _buffer = _device.CreateBuffer(initial, new BufferDescription
+        _buffer = _device.CreateBuffer(new BufferDescription
         {
             ByteWidth = Elements * 16,
             BindFlags = BindFlags.UnorderedAccess | BindFlags.ShaderResource,
@@ -88,6 +88,7 @@ internal sealed class GpuStress : IDisposable
             MiscFlags = ResourceOptionFlags.BufferStructured,
             StructureByteStride = 16,
         });
+        _context.UpdateSubresource(initial.AsSpan(), _buffer);
         _uav = _device.CreateUnorderedAccessView(_buffer);
         _params = _device.CreateBuffer(new BufferDescription
         {
