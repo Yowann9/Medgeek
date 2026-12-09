@@ -73,11 +73,45 @@ public sealed class QuarantineRow
     public bool CanRestore => !Session.FullyRestored;
 }
 
+/// <summary>Une réparation proposée (onglet « Réparations »).</summary>
+public sealed partial class RepairRow : ObservableObject
+{
+    public RepairRow(RepairInfo info)
+    {
+        Info = info;
+        _isSelected = info.Advised;
+    }
+
+    public RepairInfo Info { get; }
+    public string Title => Info.Title;
+    public string Description => Info.Description;
+    public string? Warning => Info.Warning;
+    public string Finding => Info.Finding;
+    public bool Advised => Info.Advised;
+    public string StateText => Info.Advised ? "Conseillé" : Info.NeedsReboot ? "Si problème · redémarrage" : "Si problème";
+    public Severity StateSeverity => Info.Advised ? Severity.Warning : Severity.Unknown;
+    [ObservableProperty] private bool _isSelected;
+}
+
+/// <summary>Séance de réparations passée.</summary>
+public sealed class RepairSessionRow
+{
+    public RepairSessionRow(RepairSession s) => Session = s;
+    public RepairSession Session { get; }
+    public string Title => $"Réparations du {Session.Date:dd/MM/yyyy à HH:mm} — {Session.User} sur {Session.Machine}";
+    public string Items => string.Join(" · ", Session.Repairs.Select(k => RepairCatalog.All().First(r => r.Kind == k).Title));
+    public string Counts => Session.Backups.Count == 0 ? "Rien à rétablir (opérations sans sauvegarde nécessaire)"
+        : Session.FullyRestored ? $"{Session.Backups.Count} sauvegarde(s) — tout a été rétabli"
+        : $"{Session.Backups.Count} sauvegarde(s), {Session.Backups.Count(b => b.Restored)} rétablie(s)";
+    public bool CanRestore => !Session.FullyRestored;
+}
+
 /// <summary>Page Anti-adware.</summary>
 public sealed partial class AdwareViewModel : ObservableObject
 {
     private readonly AppServices _services;
     private readonly QuarantineService _quarantine;
+    private readonly RepairService _repairs;
     private CancellationTokenSource? _cts;
     private Task? _scanTask;
 
@@ -85,6 +119,7 @@ public sealed partial class AdwareViewModel : ObservableObject
     {
         _services = services;
         _quarantine = new QuarantineService(services.Paths.QuarantineDirectory);
+        _repairs = new RepairService(Path.Combine(services.Paths.QuarantineDirectory, "Reparations"));
         RefreshSessions();
     }
 
@@ -94,13 +129,18 @@ public sealed partial class AdwareViewModel : ObservableObject
     public ObservableCollection<DetectionRow> Detections { get; } = [];
     public ObservableCollection<QuarantineRow> Sessions { get; } = [];
 
-    public IReadOnlyList<string> Tabs { get; } = ["Détections", "Quarantaine"];
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowDetections), nameof(ShowSessions))]
+    public ObservableCollection<RepairRow> Repairs { get; } = [];
+    public ObservableCollection<RepairSessionRow> RepairSessions { get; } = [];
+
+    public IReadOnlyList<string> Tabs { get; } = ["Détections", "Réparations", "Quarantaine"];
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowDetections), nameof(ShowSessions), nameof(ShowRepairs))]
     private string _selectedTab = "Détections";
     public bool ShowDetections => SelectedTab == "Détections";
+    public bool ShowRepairs => SelectedTab == "Réparations";
     public bool ShowSessions => SelectedTab == "Quarantaine";
 
-    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(DefenderScanCommand), nameof(TreatCommand), nameof(RestoreCommand), nameof(IgnoreCommand))]
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(DefenderScanCommand), nameof(TreatCommand), nameof(RestoreCommand), nameof(IgnoreCommand),
+        nameof(RepairCommand), nameof(RestoreRepairCommand))]
     private bool _isBusy;
     [ObservableProperty] private string _status = "Cliquez sur « Analyser » : l'analyse ne modifie rien.";
     [ObservableProperty] private string _defenderText = "";
@@ -134,6 +174,7 @@ public sealed partial class AdwareViewModel : ObservableObject
 
             Detections.Clear();
             foreach (var d in threats.Concat(result.Detections)) Detections.Add(new DetectionRow(d));
+            await ScanRepairsAsync();
             Scanned = true;
             OnPropertyChanged(nameof(ShowClean));
             Status = Summary(result.Whitelisted, rules.Regles.Count)
@@ -160,7 +201,87 @@ public sealed partial class AdwareViewModel : ObservableObject
     }
 
     /// <summary>Résumé pour le test automatique.</summary>
-    public string Report() => Status;
+    public string Report() => Status + Environment.NewLine + "Réparations : "
+        + (Repairs.Count == 0 ? "non analysées" : string.Join(" | ", Repairs.Select(r => $"{r.Title} = {(r.Advised ? "conseillé (" + r.Finding + ")" : "rien à signaler")}")));
+
+    private async Task ScanRepairsAsync()
+    {
+        try
+        {
+            var infos = await Task.Run(() => _repairs.Scan());
+            Repairs.Clear();
+            foreach (var i in infos) Repairs.Add(new RepairRow(i));
+        }
+        catch (Exception ex) { AppLog.Warn("Réparations : analyse", ex); }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task RepairAsync()
+    {
+        var selected = Repairs.Where(r => r.IsSelected).ToList();
+        if (selected.Count == 0) { Status = "Cochez les réparations à effectuer."; return; }
+        var warnings = selected.Where(r => r.Warning is not null).Select(r => $"• {r.Title} : {r.Warning}").ToList();
+        var reboot = selected.Any(r => r.Info.NeedsReboot);
+        var text = $"Effectuer {selected.Count} réparation(s) ?\n\n" + string.Join("\n", selected.Select(r => "• " + r.Title))
+                   + (warnings.Count > 0 ? "\n\nÀ vérifier :\n" + string.Join("\n", warnings) : "")
+                   + "\n\nCe qui est modifié est sauvegardé avant (registre, hosts, pare-feu, dossiers) : tout se rétablit depuis cet onglet."
+                   + (reboot ? "\nUn redémarrage sera nécessaire." : "");
+        if (MessageBox.Show(text, "Réparations", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+
+        IsBusy = true;
+        _cts = new CancellationTokenSource();
+        try
+        {
+            Status = "Point de restauration…";
+            var rp = await _services.EnsureRestorePointAsync();
+            if (rp is not null) AppLog.Warn($"Point de restauration non créé : {rp}");
+            var (session, errors) = await _repairs.ApplyAsync(selected.Select(r => r.Info.Kind).ToList(),
+                new Progress<string>(t => Status = $"Réparation : {t}…"), _cts.Token);
+            await ScanRepairsAsync();
+            Status = $"{session.Repairs.Count} réparation(s) effectuée(s)."
+                     + (errors.Count > 0 ? $" {errors.Count} erreur(s) : {string.Join(" | ", errors.Take(3))}" : "")
+                     + (reboot ? " Redémarrez le PC pour terminer." : "");
+        }
+        catch (OperationCanceledException) { Status = "Interrompu : ce qui a été fait est sauvegardé."; }
+        catch (Exception ex)
+        {
+            AppLog.Error("Réparations", ex);
+            Status = "Erreur : " + ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+            RefreshSessions();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task RestoreRepairAsync(RepairSessionRow? row)
+    {
+        if (row is null || !row.CanRestore) return;
+        if (MessageBox.Show($"Rétablir l'état d'avant les {row.Title.ToLowerInvariant()} ?\n\n{row.Items}",
+                "Réparations", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        IsBusy = true;
+        _cts = new CancellationTokenSource();
+        try
+        {
+            var (restored, errors) = await _repairs.RestoreAsync(row.Session, new Progress<string>(t => Status = $"Rétablissement : {t}"), _cts.Token);
+            Status = $"{restored} élément(s) rétabli(s)." + (errors.Count > 0 ? $" {errors.Count} erreur(s) : {string.Join(" | ", errors.Take(3))}" : "")
+                     + " Redémarrez le PC si des réglages réseau ont été rétablis.";
+            await ScanRepairsAsync();
+        }
+        catch (OperationCanceledException) { Status = "Interrompu : relancez pour terminer."; }
+        catch (Exception ex)
+        {
+            AppLog.Error("Réparations : rétablissement", ex);
+            Status = "Erreur : " + ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+            RefreshSessions();
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task DefenderScanAsync()
@@ -309,5 +430,11 @@ public sealed partial class AdwareViewModel : ObservableObject
             foreach (var s in _quarantine.Sessions()) Sessions.Add(new QuarantineRow(s));
         }
         catch (Exception ex) { AppLog.Warn("Lecture des séances de quarantaine", ex); }
+        RepairSessions.Clear();
+        try
+        {
+            foreach (var s in _repairs.Sessions()) RepairSessions.Add(new RepairSessionRow(s));
+        }
+        catch (Exception ex) { AppLog.Warn("Lecture des séances de réparation", ex); }
     }
 }

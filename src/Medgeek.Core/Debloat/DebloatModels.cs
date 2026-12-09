@@ -35,6 +35,8 @@ public enum DebloatCategory
     Confidentialite,
     Interface,
     Performance,
+    /// <summary>Réglages de Windows Update.</summary>
+    MiseAJour,
 }
 
 /// <summary>État d'un réglage sur le PC analysé.</summary>

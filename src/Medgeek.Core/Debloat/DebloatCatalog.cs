@@ -13,6 +13,9 @@ public static class DebloatCatalog
 
     private static RegistryValueAction Cu(string key, string name, int value) => new(RegHive.CurrentUser, key, name, RegKind.DWord, value.ToString());
     private static RegistryValueAction Lm(string key, string name, int value) => new(RegHive.LocalMachine, key, name, RegKind.DWord, value.ToString());
+    private static RegistryValueAction CuS(string key, string name, string value) => new(RegHive.CurrentUser, key, name, RegKind.String, value);
+    private const string EdgePol = @"SOFTWARE\Policies\Microsoft\Edge";
+    private const string WuPol = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
     private static ScheduledTaskAction Sched(string path) => new(path);
     private static AppxRemoveAction App(string pattern, string name, string? storeId = null) => new(pattern, name, storeId);
 
@@ -388,6 +391,177 @@ public static class DebloatCatalog
                 new ServiceStartAction("XboxNetApiSvc", ServiceStart.Desactive),
             ],
         },
+
+        // =============================================================== CONFIDENTIALITÉ (suite)
+        new()
+        {
+            Id = "priv.edge", Category = DebloatCategory.Confidentialite, Recommended = true,
+            Title = "Microsoft Edge : publicités, achats et barre latérale",
+            Description = "Coupe les recommandations, l'assistant d'achat, la barre latérale (Copilot) et la collecte de navigation pour la personnalisation.",
+            Actions =
+            [
+                Lm(EdgePol, "ShowRecommendationsEnabled", 0),
+                Lm(EdgePol, "EdgeShoppingAssistantEnabled", 0),
+                Lm(EdgePol, "HubsSidebarEnabled", 0),
+                Lm(EdgePol, "PersonalizationReportingEnabled", 0),
+                Lm(EdgePol, "SpotlightExperiencesAndRecommendationsEnabled", 0),
+            ],
+        },
+        new()
+        {
+            Id = "priv.inking", Category = DebloatCategory.Confidentialite, Recommended = true,
+            Title = "Collecte de la saisie et de l'écriture manuscrite",
+            Description = "Windows n'apprend plus ce que l'utilisateur tape ou écrit pour « personnaliser » la saisie.",
+            Actions =
+            [
+                Cu(@"Software\Microsoft\InputPersonalization", "RestrictImplicitTextCollection", 1),
+                Cu(@"Software\Microsoft\InputPersonalization", "RestrictImplicitInkCollection", 1),
+                Cu(@"Software\Microsoft\InputPersonalization\TrainedDataStore", "HarvestContacts", 0),
+            ],
+        },
+        new()
+        {
+            Id = "priv.lockscreen", Category = DebloatCategory.Confidentialite, Recommended = true,
+            Title = "Astuces et publicités de l'écran de verrouillage",
+            Description = "Retire les « le saviez-vous » et suggestions affichés sur l'écran de verrouillage.",
+            Actions =
+            [
+                Cu(Cdm, "RotatingLockScreenOverlayEnabled", 0),
+                Cu(Cdm, "SubscribedContent-338387Enabled", 0),
+            ],
+        },
+
+        // =============================================================== INTERFACE (suite)
+        new()
+        {
+            Id = "ui.stickykeys", Category = DebloatCategory.Interface, Recommended = true,
+            Title = "Raccourci des touches rémanentes",
+            Description = "Plus de fenêtre « touches rémanentes » après 5 appuis sur Maj (gênant en jeu). La fonction reste disponible dans les paramètres.",
+            Actions = [CuS(@"Control Panel\Accessibility\StickyKeys", "Flags", "506")],
+        },
+        new()
+        {
+            Id = "ui.endtask", Category = DebloatCategory.Interface, Windows11Only = true,
+            Title = "« Fin de tâche » dans la barre des tâches",
+            Description = "Ajoute « Fin de tâche » au clic droit sur une application de la barre des tâches pour fermer un programme bloqué.",
+            NeedsExplorerRestart = true,
+            Actions = [Cu(Advanced + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 1)],
+        },
+        new()
+        {
+            Id = "ui.hidden", Category = DebloatCategory.Interface,
+            Title = "Afficher les fichiers cachés",
+            Description = "Utile au dépannage ; les fichiers système protégés restent masqués.",
+            NeedsExplorerRestart = true,
+            Actions = [Cu(Advanced, "Hidden", 1)],
+        },
+        new()
+        {
+            Id = "ui.darkmode", Category = DebloatCategory.Interface,
+            Title = "Mode sombre",
+            Description = "Thème sombre pour Windows et les applications.",
+            Actions =
+            [
+                Cu(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 0),
+                Cu(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0),
+            ],
+        },
+        new()
+        {
+            Id = "ui.mouseaccel", Category = DebloatCategory.Interface,
+            Title = "Désactiver l'accélération de la souris",
+            Description = "Déplacement du curseur proportionnel au geste (« Améliorer la précision du pointeur » décoché) : préféré par les joueurs.",
+            Actions =
+            [
+                CuS(@"Control Panel\Mouse", "MouseSpeed", "0"),
+                CuS(@"Control Panel\Mouse", "MouseThreshold1", "0"),
+                CuS(@"Control Panel\Mouse", "MouseThreshold2", "0"),
+            ],
+        },
+
+        // =============================================================== PERFORMANCE (suite)
+        new()
+        {
+            Id = "perf.edgebackground", Category = DebloatCategory.Performance, Recommended = true,
+            Title = "Edge ne tourne plus en arrière-plan",
+            Description = "Désactive le « démarrage rapide » d'Edge et ses processus qui restent ouverts après fermeture.",
+            Actions =
+            [
+                Lm(EdgePol, "StartupBoostEnabled", 0),
+                Lm(EdgePol, "BackgroundModeEnabled", 0),
+            ],
+        },
+        new()
+        {
+            Id = "perf.menudelay", Category = DebloatCategory.Performance, Recommended = true,
+            Title = "Menus plus réactifs",
+            Description = "Délai d'ouverture des sous-menus réduit de 400 à 100 ms.",
+            Actions = [CuS(@"Control Panel\Desktop", "MenuShowDelay", "100")],
+        },
+        new()
+        {
+            Id = "perf.gpusched", Category = DebloatCategory.Performance,
+            Title = "Planification GPU à accélération matérielle",
+            Description = "La carte graphique gère sa propre mémoire de travail : moins de latence en jeu sur les cartes récentes (GTX 10xx / RX 5000 et plus). Effet après redémarrage.",
+            Warning = "Sur de vieux pilotes graphiques, peut provoquer des saccades : à retirer si c'est le cas.",
+            Actions = [Lm(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 2)],
+        },
+        new()
+        {
+            Id = "perf.throttling", Category = DebloatCategory.Performance, Risk = RiskLevel.Moyen,
+            Title = "Désactiver la limitation d'énergie des programmes",
+            Description = "Windows ne bride plus les programmes en arrière-plan (« Power Throttling »). Pour PC fixe orienté performances.",
+            Warning = "Sur un portable, l'autonomie sur batterie baisse.",
+            Actions = [Lm(@"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1)],
+        },
+
+        // =============================================================== WINDOWS UPDATE
+        new()
+        {
+            Id = "wu.noreboot", Category = DebloatCategory.MiseAJour, Recommended = true,
+            Title = "Pas de redémarrage forcé pendant l'utilisation",
+            Description = "Windows Update n'impose plus de redémarrage tant qu'une session est ouverte. Les mises à jour s'installent toujours.",
+            Actions = [Lm(WuPol + @"\AU", "NoAutoRebootWithLoggedOnUsers", 1)],
+        },
+        new()
+        {
+            Id = "wu.p2p", Category = DebloatCategory.MiseAJour, Recommended = true,
+            Title = "Pas de partage des mises à jour par Internet",
+            Description = "Windows ne se sert plus de la connexion du client pour envoyer des mises à jour à d'autres PC (optimisation de la distribution).",
+            Actions = [Lm(@"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0)],
+        },
+        new()
+        {
+            Id = "wu.activehours", Category = DebloatCategory.MiseAJour,
+            Title = "Heures d'activité de 7 h à 23 h",
+            Description = "Aucune installation ni redémarrage automatique entre 7 h et 23 h.",
+            Actions =
+            [
+                Lm(@"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "SmartActiveHoursState", 0),
+                Lm(@"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "ActiveHoursStart", 7),
+                Lm(@"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "ActiveHoursEnd", 23),
+            ],
+        },
+        new()
+        {
+            Id = "wu.nodrivers", Category = DebloatCategory.MiseAJour,
+            Title = "Ne plus installer de pilotes par Windows Update",
+            Description = "Évite qu'un pilote générique remplace celui du fabricant (carte graphique, audio…).",
+            Warning = "Les pilotes devront être mis à jour à la main ou avec l'outil du fabricant.",
+            Actions = [Lm(WuPol, "ExcludeWUDriversInQualityUpdate", 1)],
+        },
+        new()
+        {
+            Id = "wu.deferfeature", Category = DebloatCategory.MiseAJour, Risk = RiskLevel.Moyen,
+            Title = "Repousser les grosses mises à jour de 6 mois",
+            Description = "Les nouvelles versions de Windows (ex. 24H2 → 25H2) arrivent 180 jours plus tard, une fois les bugs corrigés. Les correctifs de sécurité ne sont pas retardés.",
+            Warning = "Sans effet sur Windows Famille.",
+            Actions =
+            [
+                Lm(WuPol, "DeferFeatureUpdates", 1),
+                Lm(WuPol, "DeferFeatureUpdatesPeriodInDays", 180),
+            ],
+        },
     ];
 
     public static string CategoryTitle(DebloatCategory category) => category switch
@@ -396,6 +570,7 @@ public static class DebloatCatalog
         DebloatCategory.Confidentialite => "Confidentialité et publicités",
         DebloatCategory.Interface => "Confort d'utilisation",
         DebloatCategory.Performance => "Performances et services",
+        DebloatCategory.MiseAJour => "Windows Update",
         _ => category.ToString(),
     };
 }

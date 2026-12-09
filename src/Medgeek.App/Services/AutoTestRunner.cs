@@ -149,6 +149,12 @@ public sealed class AutoTestRunner
                 }
                 sb.AppendLine($"== Séances d'annulation : {_main.Debloat.Sessions.Count}");
                 foreach (var se in _main.Debloat.Sessions) sb.AppendLine($"  {se.Title} — {se.Counts}");
+                _main.Debloat.RefreshPower();
+                sb.AppendLine("== Alimentation");
+                foreach (var pl in _main.Debloat.PowerPlansList) sb.AppendLine($"  {(pl.Active ? "*" : " ")} {pl.Name} ({pl.Plan.Id})");
+                sb.AppendLine("  " + _main.Debloat.HibernateText);
+                sb.AppendLine("== Profils");
+                foreach (var pr in _main.Debloat.Profiles) sb.AppendLine($"  {pr.Name} : {pr.Count}");
                 File.WriteAllText(Path.Combine(OutputDirectory, "debloat.txt"), sb.ToString(), Encoding.UTF8);
                 Line($"Debloat (analyse) : {_main.Debloat.Status}");
             }

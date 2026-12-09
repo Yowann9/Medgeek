@@ -77,6 +77,28 @@ public sealed class SessionRow
     public bool CanRestore => !Session.FullyRestored;
 }
 
+/// <summary>Profil de réglages (intégré ou enregistré sur la clé).</summary>
+public sealed class ProfileRow
+{
+    public ProfileRow(DebloatProfile p) => Profile = p;
+    public DebloatProfile Profile { get; }
+    public string Name => Profile.Name;
+    public string Description => string.IsNullOrWhiteSpace(Profile.Description) ? "Profil personnel" : Profile.Description;
+    public string Count => $"{Profile.TweakIds.Count} réglage(s)" + (Profile.BuiltIn ? " · intégré" : " · personnel");
+    public bool CanDelete => !Profile.BuiltIn;
+}
+
+/// <summary>Mode d'alimentation affiché dans l'onglet « Alimentation ».</summary>
+public sealed class PowerPlanRow
+{
+    public PowerPlanRow(PowerPlan plan) => Plan = plan;
+    public PowerPlan Plan { get; }
+    public string Name => Plan.Name;
+    public string Explain => PowerPlans.Explain(Plan);
+    public bool Active => Plan.Active;
+    public bool CanActivate => !Plan.Active;
+}
+
 /// <summary>Page Debloat : réglages réversibles et annulation par séance.</summary>
 public sealed partial class DebloatViewModel : ObservableObject
 {
@@ -94,21 +116,204 @@ public sealed partial class DebloatViewModel : ObservableObject
         Groups = Rows.GroupBy(r => r.Definition.Category)
                      .Select(g => new TweakGroup(DebloatCatalog.CategoryTitle(g.Key), g.ToList()))
                      .ToList();
+        _profiles = new DebloatProfileStore(Path.Combine(services.Paths.DataDirectory, "profils-debloat"));
+        _power = new PowerService(Path.Combine(services.Paths.BackupsDirectory, "Alimentation"));
         RefreshSessions();
+        RefreshProfiles();
     }
+
+    private readonly DebloatProfileStore _profiles;
+    private readonly PowerService _power;
 
     public IReadOnlyList<TweakRow> Rows { get; }
     public IReadOnlyList<TweakGroup> Groups { get; }
     public ObservableCollection<SessionRow> Sessions { get; } = [];
     public string UndoFolder => _debloat.UndoDirectory;
 
-    public IReadOnlyList<string> Tabs { get; } = ["Réglages", "Annulation"];
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTweaks), nameof(ShowSessions))]
+    public IReadOnlyList<string> Tabs { get; } = ["Réglages", "Profils", "Alimentation", "Annulation"];
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowTweaks), nameof(ShowSessions), nameof(ShowProfiles), nameof(ShowPower))]
     private string _selectedTab = "Réglages";
     public bool ShowTweaks => SelectedTab == "Réglages";
     public bool ShowSessions => SelectedTab == "Annulation";
+    public bool ShowProfiles => SelectedTab == "Profils";
+    public bool ShowPower => SelectedTab == "Alimentation";
 
-    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(ApplyCommand), nameof(RestoreCommand))]
+    partial void OnSelectedTabChanged(string value)
+    {
+        if (value == "Alimentation") RefreshPower();
+    }
+
+    // ------------------------------------------------------------------ Profils
+
+    public ObservableCollection<ProfileRow> Profiles { get; } = [];
+    [ObservableProperty] private string _newProfileName = "";
+
+    public void RefreshProfiles()
+    {
+        Profiles.Clear();
+        foreach (var p in DebloatProfileStore.BuiltIns(_debloat.Catalog)) Profiles.Add(new ProfileRow(p));
+        try
+        {
+            foreach (var p in _profiles.LoadCustom()) Profiles.Add(new ProfileRow(p));
+        }
+        catch (Exception ex) { AppLog.Warn("Lecture des profils de debloat", ex); }
+    }
+
+    /// <summary>Coche les réglages du profil (ceux qui restent à faire sur ce PC) et ouvre l'onglet Réglages.</summary>
+    [RelayCommand]
+    private void LoadProfile(ProfileRow? row)
+    {
+        if (row is null) return;
+        var ids = new HashSet<string>(row.Profile.TweakIds, StringComparer.OrdinalIgnoreCase);
+        foreach (var r in Rows) r.IsSelected = ids.Contains(r.Definition.Id) && r.CanChange;
+        var unknown = ids.Count(id => Rows.All(r => r.Definition.Id != id));
+        SelectedTab = "Réglages";
+        Status = $"Profil « {row.Name} » chargé : {Rows.Count(r => r.IsSelected)} réglage(s) coché(s)"
+                 + (ids.Count - unknown > Rows.Count(r => r.IsSelected) ? " (les autres sont déjà en place ou non concernés)" : "")
+                 + (unknown > 0 ? $", {unknown} inconnu(s) dans cette version de Medgeek" : "")
+                 + ". Vérifiez puis cliquez sur « Appliquer la sélection ».";
+    }
+
+    [RelayCommand]
+    private void SaveProfile()
+    {
+        var name = NewProfileName.Trim();
+        if (name.Length == 0) { Status = "Donnez un nom au profil."; return; }
+        var ids = Rows.Where(r => r.IsSelected || r.State == TweakState.Applique).Select(r => r.Definition.Id).ToList();
+        if (ids.Count == 0) { Status = "Cochez d'abord des réglages dans l'onglet « Réglages »."; return; }
+        if (File.Exists(_profiles.PathFor(name))
+            && MessageBox.Show($"Remplacer le profil « {name} » ?", "Profils", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        try
+        {
+            var path = _profiles.Save(new DebloatProfile
+            {
+                Name = name, TweakIds = ids,
+                Description = $"Créé le {DateTime.Now:dd/MM/yyyy} sur {Environment.MachineName}",
+            });
+            NewProfileName = "";
+            RefreshProfiles();
+            Status = $"Profil « {name} » enregistré ({ids.Count} réglages : cochés + déjà en place) dans {Path.GetFileName(Path.GetDirectoryName(path))}.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Enregistrement d'un profil de debloat", ex);
+            Status = "Impossible d'enregistrer le profil : " + ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void DeleteProfile(ProfileRow? row)
+    {
+        if (row is null || !row.CanDelete) return;
+        if (MessageBox.Show($"Supprimer le profil « {row.Name} » ?", "Profils", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        try { _profiles.Delete(row.Name); }
+        catch (Exception ex) { Status = "Suppression impossible : " + ex.Message; }
+        RefreshProfiles();
+    }
+
+    [RelayCommand]
+    private void OpenProfilesFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(_profiles.Directory);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{_profiles.Directory}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex) { AppLog.Warn("Ouverture du dossier des profils", ex); }
+    }
+
+    // ------------------------------------------------------------------ Alimentation
+
+    public ObservableCollection<PowerPlanRow> PowerPlansList { get; } = [];
+    [ObservableProperty] private string _hibernateText = "";
+    [ObservableProperty] private bool _hibernateOn;
+    [ObservableProperty] private string _powerOriginText = "";
+    [ObservableProperty] private bool _canRestorePower;
+
+    public void RefreshPower()
+    {
+        try
+        {
+            PowerPlansList.Clear();
+            foreach (var p in _power.List()) PowerPlansList.Add(new PowerPlanRow(p));
+            var h = _power.HibernateEnabled();
+            HibernateOn = h == true;
+            HibernateText = h switch
+            {
+                true => "Veille prolongée activée (fichier hiberfil.sys de la taille d'une partie de la RAM sur le disque C:).",
+                false => "Veille prolongée désactivée (le démarrage rapide de Windows l'est donc aussi).",
+                _ => "État de la veille prolongée inconnu.",
+            };
+            var o = _power.Origin;
+            CanRestorePower = o is not null;
+            PowerOriginText = o is null
+                ? "Aucune modification de l'alimentation par Medgeek sur ce PC."
+                : $"État d'origine enregistré le {o.Date:dd/MM/yyyy à HH:mm} : « Revenir à l'origine » remet le mode d'alors"
+                  + (o.Created.Count > 0 ? $" et supprime {o.Created.Count} mode(s) ajouté(s) par Medgeek." : ".");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Alimentation : lecture", ex);
+            PowerOriginText = "Lecture des modes d'alimentation impossible : " + ex.Message;
+        }
+    }
+
+    private async Task PowerActionAsync(string label, Func<CancellationToken, Task> action)
+    {
+        IsBusy = true;
+        try
+        {
+            Status = label + "…";
+            await action(CancellationToken.None);
+            Status = label + " : fait.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Alimentation : " + label, ex);
+            Status = label + " : " + ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+            RefreshPower();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task ActivatePlanAsync(PowerPlanRow? row) =>
+        row is null ? Task.CompletedTask : PowerActionAsync($"Activation du mode « {row.Name} »", ct => _power.SetActiveAsync(row.Plan.Id, ct));
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task AddUltimateAsync() =>
+        PowerActionAsync("Mode « Performances optimales »", ct => _power.AddAndActivateAsync(PowerPlans.Ultimate, "Performances optimales", ct));
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task AddHighPerformanceAsync() =>
+        PowerActionAsync("Mode « Hautes performances »", ct => _power.AddAndActivateAsync(PowerPlans.HighPerformance, "Hautes performances", ct));
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task ToggleHibernateAsync()
+    {
+        var target = !HibernateOn;
+        if (!target && MessageBox.Show("Désactiver la veille prolongée ?\n\nLibère plusieurs Go sur le disque C: (hiberfil.sys). Le démarrage rapide de Windows sera aussi désactivé. Réversible à tout moment.",
+                "Alimentation", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return Task.CompletedTask;
+        return PowerActionAsync(target ? "Activation de la veille prolongée" : "Désactivation de la veille prolongée", ct => _power.SetHibernateAsync(target, ct));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task RestorePowerAsync()
+    {
+        if (MessageBox.Show("Remettre le mode d'alimentation et la veille prolongée d'origine, et supprimer les modes ajoutés par Medgeek ?",
+                "Alimentation", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return Task.CompletedTask;
+        return PowerActionAsync("Retour à l'alimentation d'origine", async ct =>
+        {
+            var errors = await _power.RestoreOriginAsync(ct);
+            if (errors.Count > 0) throw new InvalidOperationException(string.Join(" | ", errors));
+        });
+    }
+
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ScanCommand), nameof(ApplyCommand), nameof(RestoreCommand), nameof(ActivatePlanCommand),
+        nameof(AddUltimateCommand), nameof(AddHighPerformanceCommand), nameof(ToggleHibernateCommand), nameof(RestorePowerCommand))]
     private bool _isBusy;
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
     private bool _scanned;

@@ -20,10 +20,11 @@ public static class AdwareDefaults
     private const string Toolbar = "Barre d'outils / pirate de navigateur";
     private const string Scareware = "Optimiseur alarmiste";
     private const string Bundle = "Logiciel souvent installé à l'insu";
+    private const string Oem = "Préinstallé par le fabricant";
 
     public static AdwareRuleSet Rules() => new()
     {
-        Version = 1,
+        Version = 2,
         Commentaire = "Règles anti-adware de Medgeek. Noms = expressions régulières (insensibles à la casse). " +
                       "Chemins : variables %LOCALAPPDATA%, %APPDATA%, %PROGRAMDATA%, %PROGRAMFILES%, %PROGRAMFILES(X86)%, %TEMP% ; « * » accepté en fin de chemin. " +
                       "Gravité : Critical (à retirer), Warning (à vérifier), Info (signalé).",
@@ -97,6 +98,50 @@ public static class AdwareDefaults
             R("webadvisor", "McAfee WebAdvisor", Bundle, Severity.Info,
                 "Extension et service installés avec Adobe Reader, des pilotes ou préinstallés.",
                 programmes: [@"^McAfee WebAdvisor"]),
+
+            // ------------------------------------------------ Préinstallés par le fabricant (version 2)
+            R("oem.mcafee", "McAfee (version d'essai)", Oem, Severity.Warning,
+                "Antivirus en essai préinstallé : il se périme puis harcèle le client. À retirer sauf abonnement en cours (Windows Defender prend le relais).",
+                programmes: [@"^McAfee (LiveSafe|Total Protection|Security Scan|Internet Security|AntiVirus|Safe Connect)", @"^McAfee$"]),
+            R("oem.norton", "Norton (version d'essai)", Oem, Severity.Warning,
+                "Suite Norton en essai préinstallée. À retirer sauf abonnement en cours.",
+                programmes: [@"^Norton (360|Security|Internet Security|AntiVirus|Online Backup|Utilities)"]),
+            R("oem.wildtangent", "WildTangent Games", Oem, Severity.Warning,
+                "Jeux d'essai payants préinstallés (HP, Dell, Acer).",
+                programmes: [@"^WildTangent", @"^HP Games$", @"^Dell Games$"], editeurs: [@"^WildTangent"],
+                dossiers: [@"%PROGRAMFILES(X86)%\WildTangent Games", @"%PROGRAMFILES%\WildTangent Games"]),
+            R("oem.dropboxpromo", "Offre Dropbox préinstallée", Oem, Severity.Warning,
+                "Raccourci promotionnel vers Dropbox (pas l'application Dropbox elle-même).",
+                programmes: [@"^Dropbox (Promotion|25 GB|20 GB|Update Helper)$"]),
+            R("oem.expressvpn", "ExpressVPN (essai fabricant)", Oem, Severity.Info,
+                "VPN payant préinstallé sur certains PC (Dell, HP). À retirer si le client n'en veut pas.",
+                programmes: [@"^ExpressVPN"]),
+            R("oem.hp", "Logiciels HP superflus", Oem, Severity.Warning,
+                "Enregistrement, offres et assistants d'accueil HP. Les pilotes et « HP System Event Utility » (touches de fonction) ne sont pas concernés.",
+                programmes: [@"^HP (JumpStart|Registration Service|Welcome|Customer Experience Enhancements|Documentation|Connection Optimizer|Sure Connect|Orbit|ePrint SW)\b",
+                             @"^HP Smart Support$"]),
+            R("oem.hpassist", "Outils HP lourds", Oem, Severity.Info,
+                "Assistants HP utiles à certains clients, mais lourds au démarrage.",
+                programmes: [@"^HP Support Assistant", @"^myHP$", @"^HP Wolf Security", @"^HP Audio Switch"]),
+            R("oem.dell", "Logiciels Dell superflus", Oem, Severity.Warning,
+                "Livraison d'offres, enregistrement et collecte d'usage Dell.",
+                programmes: [@"^Dell (Digital Delivery|Customer Connect|Product Registration|Getting Started|Mobile Connect|Peripheral Manager Updater)\b"]),
+            R("oem.dellassist", "Outils Dell lourds", Oem, Severity.Info,
+                "SupportAssist, Optimizer, Update : utiles mais lourds ; plusieurs failles de sécurité passées.",
+                programmes: [@"^Dell (SupportAssist|Optimizer|Update|Power Manager)\b"]),
+            R("oem.acer", "Logiciels Acer superflus", Oem, Severity.Warning,
+                "Portail d'offres, enregistrement et accueil Acer.",
+                programmes: [@"^Acer (Jumpstart|Collection|Portal|Product Registration|Registration|Quick Access|Care Center|UEIP Framework|User Experience Improvement)\b",
+                             @"^App Explorer$"]),
+            R("oem.asus", "Logiciels ASUS superflus", Oem, Severity.Warning,
+                "Offres et jeux ASUS (GiftBox), assistant d'accueil.",
+                programmes: [@"^ASUS (GiftBox|Giftbox|WebStorage|Welcome|Hello)\b", @"^ASUS Live Update$"]),
+            R("oem.lenovo", "Logiciels Lenovo superflus", Oem, Severity.Info,
+                "Offres et outils d'accueil Lenovo. « Lenovo Vantage » reste utile pour les mises à jour du fabricant.",
+                programmes: [@"^Lenovo (Now|Welcome|App Explorer|Utility|Hotkeys Promotion)\b", @"^Lenovo Smart Appearance$"]),
+            R("oem.cyberlink", "Logiciels multimédia fournis (CyberLink)", Oem, Severity.Info,
+                "Versions limitées de PowerDVD, Power2Go, YouCam… souvent inutiles sur un PC sans lecteur de disque.",
+                programmes: [@"^CyberLink (PowerDVD|Power2Go|YouCam|PowerDirector|PhotoDirector|Media Suite|MediaEspresso|LabelPrint)\b"]),
         ],
     };
 

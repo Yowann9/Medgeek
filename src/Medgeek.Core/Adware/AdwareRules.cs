@@ -217,7 +217,13 @@ public static class AdwareRules
             if (File.Exists(path))
             {
                 var set = JsonSerializer.Deserialize<AdwareRuleSet>(File.ReadAllText(path), JsonOptions);
-                if (set is { Regles.Count: > 0 }) return set;
+                if (set is { Regles.Count: > 0 })
+                {
+                    // Règles d'une version plus ancienne : on ajoute les nouvelles règles intégrées,
+                    // sans toucher à celles (éventuellement modifiées) déjà présentes dans le fichier.
+                    if (UpgradeRules(set, AdwareDefaults.Rules())) TrySave(path, set);
+                    return set;
+                }
             }
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
@@ -228,6 +234,16 @@ public static class AdwareRules
         var defaults = AdwareDefaults.Rules();
         TrySave(path, defaults);
         return defaults;
+    }
+
+    /// <summary>Complète un fichier de règles ancien avec les règles intégrées qui lui manquent.</summary>
+    public static bool UpgradeRules(AdwareRuleSet file, AdwareRuleSet defaults)
+    {
+        if (file.Version >= defaults.Version) return false;
+        var ids = new HashSet<string>(file.Regles.Select(r => r.Id), StringComparer.OrdinalIgnoreCase);
+        file.Regles.AddRange(defaults.Regles.Where(r => !ids.Contains(r.Id)));
+        file.Version = defaults.Version;
+        return true;
     }
 
     public static Whitelist LoadWhitelist(string path)
