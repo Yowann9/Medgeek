@@ -40,6 +40,7 @@ public sealed partial class MainViewModel : ObservableObject
         Cleanup = new CleanupViewModel(services);
         Software = new SoftwareViewModel(services);
         Debloat = new DebloatViewModel(services);
+        Adware = new AdwareViewModel(services);
 
         Items =
         [
@@ -50,8 +51,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Nettoyage", "", () => Cleanup),
             new("Logiciels", "", () => Software),
             new("Debloat", "", () => Debloat),
-            new("Anti-adware", "", () => Placeholder("Anti-adware / PUP",
-                "Règles maison en JSON, heuristiques navigateurs, Microsoft Defender, quarantaine restaurable.", "Étape 5"), "Étape 5"),
+            new("Anti-adware", "", () => Adware),
             new("Stress tests", "", () => Placeholder("Stress tests",
                 "CPU (avec et sans AVX), RAM, GPU, combiné. Surveillance et arrêt automatique sur seuil.", "Étape 6"), "Étape 6"),
             new("Intervention", "", () => Placeholder("Intervention complète",
@@ -70,6 +70,7 @@ public sealed partial class MainViewModel : ObservableObject
     public CleanupViewModel Cleanup { get; }
     public SoftwareViewModel Software { get; }
     public DebloatViewModel Debloat { get; }
+    public AdwareViewModel Adware { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 
@@ -91,6 +92,8 @@ public sealed partial class MainViewModel : ObservableObject
             _ = sw.EnsureLoadedAsync();
         if (CurrentPage is DebloatViewModel db)
             _ = db.EnsureScannedAsync();
+        if (CurrentPage is AdwareViewModel adw)
+            _ = adw.EnsureScannedAsync();
     }
 
     /// <summary>Met à jour le bandeau d'état du pilote de capteurs.</summary>

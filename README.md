@@ -17,7 +17,7 @@ logiciels, stress tests et rapport client — dans une seule application portabl
 | 2 | Diagnostic + rapport PDF | ✅ livré |
 | 3 | Nettoyage + installation de logiciels | ✅ livré |
 | 4 | Debloat (avec annulation par séance) | ✅ livré |
-| 5 | Anti-adware | à venir |
+| 5 | Anti-adware (règles JSON, heuristiques, Defender, quarantaine) | ✅ livré |
 | 6 | Stress tests | à venir |
 | 7 | Assistant « Intervention complète », finitions | à venir |
 
@@ -73,3 +73,16 @@ pour que l'annulation reste possible sans la clé) :
 Un point de restauration Windows est aussi créé avant la première modification de la séance.
 Les services vitaux (Defender, Windows Update, réseau, audio…) sont protégés dans le code :
 aucun catalogue ne peut les désactiver.
+
+## Anti-adware
+
+- **Règles** : `data\regles-adware.json` (créé au premier lancement, modifiable sans recompiler) —
+  programmes, éditeurs, dossiers, clés, tâches, services, démarrage, extensions. Règles écrites pour Medgeek.
+- **Heuristiques** : raccourcis de navigateur avec adresse imposée, stratégies de navigateur
+  (« Géré par votre organisation », extensions forcées), proxy, fichier hosts, exécutables non signés
+  lancés au démarrage depuis AppData/Temp, tâches planifiées suspectes.
+- **Microsoft Defender** : état, mise à jour des signatures, analyse rapide, menaces actives.
+- **Liste blanche** : `data\liste-blanche-adware.json` (« Ne plus signaler » l'alimente).
+- **Quarantaine** : `C:\ProgramData\Medgeek\Quarantine\<date-heure>\` — fichiers déplacés, registre exporté
+  en .reg, tâches exportées en XML, services désactivés (pas supprimés), raccourcis sauvegardés.
+  « Tout restaurer » remet chaque élément. Les programmes, eux, sont désinstallés par leur désinstalleur officiel.

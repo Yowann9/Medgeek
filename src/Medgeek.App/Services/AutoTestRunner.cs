@@ -158,6 +158,26 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : debloat", ex);
             }
 
+            // Anti-adware : ANALYSE SEULE (rien n'est mis en quarantaine)
+            try
+            {
+                await _main.Adware.EnsureScannedAsync();
+                var sb = new StringBuilder();
+                sb.AppendLine($"== Anti-adware (analyse seule) : {_main.Adware.Status}");
+                sb.AppendLine($"== Defender : {_main.Adware.DefenderText}");
+                foreach (var d in _main.Adware.Detections)
+                    sb.AppendLine($"  [{(d.IsSelected ? "x" : " ")}] {d.SeverityText} | {d.Name} | {d.Location} | {d.Source} | {d.ActionText}\n        {d.Detail}");
+                sb.AppendLine($"== Séances de quarantaine : {_main.Adware.Sessions.Count}");
+                File.WriteAllText(Path.Combine(OutputDirectory, "anti-adware.txt"), sb.ToString(), Encoding.UTF8);
+                Line($"Anti-adware (analyse) : {_main.Adware.Status}");
+                Line($"Defender : {_main.Adware.DefenderText}");
+            }
+            catch (Exception ex)
+            {
+                Line($"Anti-adware ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : anti-adware", ex);
+            }
+
             int index = 1;
             foreach (var item in _main.Items)
             {

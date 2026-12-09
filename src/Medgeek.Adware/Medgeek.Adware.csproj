@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module Anti-adware : règles JSON, heuristiques, Microsoft Defender, quarantaine réversible. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <RootNamespace>Medgeek.Adware</RootNamespace>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Medgeek.Core\Medgeek.Core.csproj" />
+    <ProjectReference Include="..\Medgeek.Cleanup\Medgeek.Cleanup.csproj" />
+    <ProjectReference Include="..\Medgeek.Diagnostic\Medgeek.Diagnostic.csproj" />
+  </ItemGroup>
+</Project>

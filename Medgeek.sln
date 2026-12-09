@@ -25,6 +25,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Medgeek.Core.Tests", "tests
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Medgeek.Debloat", "src\Medgeek.Debloat\Medgeek.Debloat.csproj", "{F3AEADCB-04CD-4D9F-AF26-8DA57BF04141}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Medgeek.Adware", "src\Medgeek.Adware\Medgeek.Adware.csproj", "{A98B3EEF-8137-4E8F-8DAD-13559375BA91}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -67,6 +69,10 @@ Global
 		{F3AEADCB-04CD-4D9F-AF26-8DA57BF04141}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F3AEADCB-04CD-4D9F-AF26-8DA57BF04141}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F3AEADCB-04CD-4D9F-AF26-8DA57BF04141}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A98B3EEF-8137-4E8F-8DAD-13559375BA91}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A98B3EEF-8137-4E8F-8DAD-13559375BA91}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A98B3EEF-8137-4E8F-8DAD-13559375BA91}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A98B3EEF-8137-4E8F-8DAD-13559375BA91}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -81,5 +87,6 @@ Global
 		{B70A7470-55E0-4BE8-BF3F-066FD89D3FA3} = {83E2B3B1-4497-4A69-8745-3014CC47F13D}
 		{1836B02A-BF67-4E01-B069-809CE88B0A89} = {6A2FDE50-A8C8-41A3-ACF8-661181BFE6B6}
 		{F3AEADCB-04CD-4D9F-AF26-8DA57BF04141} = {83E2B3B1-4497-4A69-8745-3014CC47F13D}
+		{A98B3EEF-8137-4E8F-8DAD-13559375BA91} = {83E2B3B1-4497-4A69-8745-3014CC47F13D}
 	EndGlobalSection
 EndGlobal

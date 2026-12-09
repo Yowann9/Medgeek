@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Medgeek.Debloat;
+namespace Medgeek.Core.Processes;
 
 /// <summary>Lancement discret de commandes Windows (PowerShell, sc.exe, taskkill).</summary>
-internal static class ProcessRunner
+public static class ProcessRunner
 {
     public sealed record Result(int ExitCode, string Output, string Error);
 
