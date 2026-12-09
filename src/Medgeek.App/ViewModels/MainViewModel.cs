@@ -44,6 +44,7 @@ public sealed partial class MainViewModel : ObservableObject
         Stress = new StressViewModel(services);
         Benchmark = new BenchmarkViewModel(services, Components);
         Uninstaller = new UninstallerViewModel(services);
+        Utilities = new UtilitiesViewModel(services);
 
         Items =
         [
@@ -54,6 +55,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Nettoyage", "", () => Cleanup),
             new("Logiciels", "", () => Software),
             new("Désinstallation", "\uE74D", () => Uninstaller),
+            new("Utilitaires", "\uE90F", () => Utilities),
             new("Debloat", "", () => Debloat),
             new("Anti-adware", "", () => Adware),
             new("Stress tests", "", () => Stress),
@@ -78,6 +80,7 @@ public sealed partial class MainViewModel : ObservableObject
     public StressViewModel Stress { get; }
     public BenchmarkViewModel Benchmark { get; }
     public UninstallerViewModel Uninstaller { get; }
+    public UtilitiesViewModel Utilities { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 

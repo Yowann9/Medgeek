@@ -204,6 +204,17 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : désinstallation", ex);
             }
 
+            // Utilitaires : lecture seule (raccourcis cassés, menu contextuel, extensions)
+            try
+            {
+                Line($"Utilitaires : {await _main.Utilities.SelfTestAsync()}");
+            }
+            catch (Exception ex)
+            {
+                Line($"Utilitaires ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : utilitaires", ex);
+            }
+
             // Stress : mini-test de 25 s (processeur grand jeu de données + 10 % de la RAM libre + GPU + VRAM, charge variable),
             // pour vérifier le moteur et l'arrêt automatique. Sans danger : surveillé comme un vrai test.
             try

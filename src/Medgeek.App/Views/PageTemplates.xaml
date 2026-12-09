@@ -1204,6 +1204,276 @@
         </DockPanel>
     </DataTemplate>
 
+    <!-- ================================================================ UTILITAIRES -->
+    <DataTemplate x:Key="CheckRowTemplate" DataType="{x:Type vm:CheckRow}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="30" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,2,0,0" />
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" TextTrimming="None" />
+            </StackPanel>
+            <Button Grid.Column="2" Content="Afficher" Padding="10,3" VerticalAlignment="Center"
+                    Command="{Binding DataContext.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Path}" />
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="SpaceRowTemplate" DataType="{x:Type vm:SpaceRow}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="160" />
+                <ColumnDefinition Width="90" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Grid Grid.Column="1" Margin="10,0" VerticalAlignment="Center" Height="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{Binding BarWidth}" />
+                    <ColumnDefinition Width="{Binding BarRest}" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.ColumnSpan="2" CornerRadius="4" Background="{StaticResource SurfaceBrush}" />
+                <Border CornerRadius="4" Background="{StaticResource AccentBrush}" />
+            </Grid>
+            <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Percent}" HorizontalAlignment="Right" Style="{StaticResource Muted}" FontSize="12" />
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:UtilitiesViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Style="{StaticResource PageTitle}" Text="Utilitaires" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Espace disque, doublons, dossiers vides, raccourcis cassés, menu contextuel, extensions de navigateur et pilotes. Les suppressions passent par la Corbeille." />
+                <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+                         Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}" Margin="0,0,0,10">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" FontSize="13.5" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Barres d'outils selon l'onglet -->
+                <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowSpace, Converter={StaticResource BoolVis}}">
+                    <ItemsControl ItemsSource="{Binding Drives}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding}" ContentStringFormat="Analyser {0}" CommandParameter="{Binding}"
+                                        Command="{Binding DataContext.AnalyzeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="Analyser un dossier…" Command="{Binding AnalyzeCommand}" />
+                    <Button Content="Remonter" Command="{Binding GoUpCommand}" Visibility="{Binding CanGoUp, Converter={StaticResource BoolVis}}" />
+                    <Button Content="Ouvrir dans l'Explorateur" Command="{Binding OpenInExplorerCommand}" CommandParameter="{Binding CurrentFolder}"
+                            Visibility="{Binding CurrentFolder, Converter={StaticResource EmptyCollapsed}}" />
+                </WrapPanel>
+                <StackPanel Visibility="{Binding ShowSearchRoot, Converter={StaticResource BoolVis}}">
+                    <WrapPanel Margin="0,0,0,8">
+                        <TextBlock Text="Dossier :" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding SearchRoot}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <Button Content="Changer…" Command="{Binding ChooseRootCommand}" />
+                    </WrapPanel>
+                    <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowDuplicates, Converter={StaticResource BoolVis}}">
+                        <Button Style="{StaticResource AccentButton}" Content="Chercher les doublons" Command="{Binding FindDuplicatesCommand}" />
+                        <TextBlock Text="Taille minimale" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,8,0" />
+                        <ListBox ItemsSource="{Binding MinSizes}" SelectedItem="{Binding SelectedMinSize}" VerticalAlignment="Center"
+                                 Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowEmpty, Converter={StaticResource BoolVis}}">
+                        <Button Style="{StaticResource AccentButton}" Content="Chercher les dossiers vides" Command="{Binding FindEmptyCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+                <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowShortcuts, Converter={StaticResource BoolVis}}">
+                    <Button Style="{StaticResource AccentButton}" Content="Chercher les raccourcis cassés" Command="{Binding FindShortcutsCommand}" />
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,8">
+                    <WrapPanel.Style>
+                        <Style TargetType="WrapPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowDuplicates}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                <DataTrigger Binding="{Binding ShowEmpty}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                <DataTrigger Binding="{Binding ShowShortcuts}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </WrapPanel.Style>
+                    <Button Content="Envoyer les cochés à la Corbeille" Command="{Binding RecycleCommand}" />
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowContext, Converter={StaticResource BoolVis}}">
+                    <Button Content="Actualiser" Command="{Binding LoadContextMenuCommand}" />
+                    <Button Content="Relancer l'Explorateur" Command="{Binding RestartExplorerCommand}" />
+                    <CheckBox Content="Afficher aussi les entrées de Windows" IsChecked="{Binding ShowWindowsEntries}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowExtensions, Converter={StaticResource BoolVis}}">
+                    <Button Content="Actualiser" Command="{Binding LoadExtensionsCommand}" />
+                </WrapPanel>
+                <StackPanel Margin="0,0,0,8" Visibility="{Binding ShowDrivers, Converter={StaticResource BoolVis}}">
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,8"
+                               Text="Exporte tous les pilotes installés en plus de ceux de Windows (carte graphique, Wi-Fi, son, chipset…), pour les remettre après une réinstallation sans chercher sur Internet." />
+                    <WrapPanel Margin="0,0,0,8">
+                        <TextBlock Text="Destination :" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding DriverFolder}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" Margin="0,0,10,0" TextWrapping="Wrap" />
+                        <Button Content="Changer…" Command="{Binding ChooseDriverFolderCommand}" />
+                    </WrapPanel>
+                    <WrapPanel>
+                        <Button Style="{StaticResource AccentButton}" Content="Sauvegarder les pilotes" Command="{Binding BackupDriversCommand}" />
+                        <Button Content="Restaurer depuis un dossier…" Command="{Binding RestoreDriversCommand}" />
+                        <Button Content="Ouvrir le dossier" Command="{Binding OpenDriverFolderCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+                <WrapPanel>
+                    <Button Content="Arrêter" Command="{Binding CancelCommand}" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" Margin="0,0,0,8" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,10" />
+            </StackPanel>
+
+            <Grid>
+                <!-- Espace disque -->
+                <Grid Visibility="{Binding ShowSpace, Converter={StaticResource BoolVis}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="2*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}" Padding="8">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding CurrentFolder}" FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="8,4,8,8"
+                                       Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock DockPanel.Dock="Top" Text="Double-cliquez sur un dossier pour l'ouvrir." Style="{StaticResource Muted}" FontSize="12" Margin="8,0,8,6"
+                                       Visibility="{Binding SpaceRows.Count, Converter={StaticResource CountVis}}" />
+                            <ListBox ItemsSource="{Binding SpaceRows}" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainRow}"
+                                     ItemTemplate="{StaticResource SpaceRowTemplate}" x:Name="SpaceList"
+                                     VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenFolderNodeCommand}"
+                                                  CommandParameter="{Binding SelectedItem, ElementName=SpaceList}" />
+                                </ListBox.InputBindings>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Par type de fichier" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding ExtensionSizes}" ItemTemplate="{StaticResource SpaceRowTemplate}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="12,10">
+                                <StackPanel>
+                                    <TextBlock Text="Plus gros fichiers" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                    <ListBox ItemsSource="{Binding LargestFiles}" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainRow}"
+                                             ItemTemplate="{StaticResource SpaceRowTemplate}" x:Name="BigFiles" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.InputBindings>
+                                            <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenInExplorerCommand}"
+                                                          CommandParameter="{Binding SelectedItem.Path, ElementName=BigFiles}" />
+                                        </ListBox.InputBindings>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- Listes cochables -->
+                <Border Style="{StaticResource Card}" Padding="8" Visibility="{Binding ShowDuplicates, Converter={StaticResource BoolVis}}">
+                    <ListBox ItemsSource="{Binding Duplicates}" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainRow}"
+                             ItemTemplate="{StaticResource CheckRowTemplate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource AccentHoverBrush}" Margin="8,12,0,4" />
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                    </ListBox>
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="8" Visibility="{Binding ShowEmpty, Converter={StaticResource BoolVis}}">
+                    <ListBox ItemsSource="{Binding EmptyFolders}" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainRow}"
+                             ItemTemplate="{StaticResource CheckRowTemplate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" />
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="8" Visibility="{Binding ShowShortcuts, Converter={StaticResource BoolVis}}">
+                    <ListBox ItemsSource="{Binding Shortcuts}" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainRow}"
+                             ItemTemplate="{StaticResource CheckRowTemplate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                </Border>
+
+                <!-- Menu contextuel -->
+                <Border Style="{StaticResource Card}" Padding="8" Visibility="{Binding ShowContext, Converter={StaticResource BoolVis}}">
+                    <ListBox ItemsSource="{Binding ContextMenu}" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainRow}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ContextMenuRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="30" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="170" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" ToolTip="Décocher pour masquer l'entrée" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Target}" Style="{StaticResource Muted}" FontSize="12" FontFamily="{StaticResource MonoFont}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{Binding Scope}" Style="{StaticResource Muted}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+
+                <!-- Extensions -->
+                <Border Style="{StaticResource Card}" Padding="8" Visibility="{Binding ShowExtensions, Converter={StaticResource BoolVis}}">
+                    <ListBox ItemsSource="{Binding Extensions}" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource PlainRow}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ExtensionRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Where}" Style="{StaticResource Muted}" FontSize="12" />
+                                        <TextBlock Text="{Binding Origin}" FontSize="12" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}, ConverterParameter=muted}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding State}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="2" Content="Gérer" Padding="10,3" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                            Command="{Binding DataContext.OpenExtensionsPageCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </Grid>
+        </DockPanel>
+    </DataTemplate>
+
     <!-- ================================================================ STRESS TESTS -->
     <DataTemplate DataType="{x:Type vm:StressViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">

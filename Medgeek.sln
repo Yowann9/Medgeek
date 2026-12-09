@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Medgeek.Stress", "src\Medge
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Medgeek.Uninstaller", "src\Medgeek.Uninstaller\Medgeek.Uninstaller.csproj", "{1C7D45D7-955C-4691-97B9-B60EE5288858}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Medgeek.Utilities", "src\Medgeek.Utilities\Medgeek.Utilities.csproj", "{0FCF9653-6269-42AA-BA31-3B89E361AF90}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -85,6 +87,10 @@ Global
 		{1C7D45D7-955C-4691-97B9-B60EE5288858}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1C7D45D7-955C-4691-97B9-B60EE5288858}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1C7D45D7-955C-4691-97B9-B60EE5288858}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0FCF9653-6269-42AA-BA31-3B89E361AF90}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0FCF9653-6269-42AA-BA31-3B89E361AF90}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0FCF9653-6269-42AA-BA31-3B89E361AF90}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0FCF9653-6269-42AA-BA31-3B89E361AF90}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -102,5 +108,6 @@ Global
 		{A98B3EEF-8137-4E8F-8DAD-13559375BA91} = {83E2B3B1-4497-4A69-8745-3014CC47F13D}
 		{FC8A9369-056A-4CFD-95FD-15B5B7A00E90} = {83E2B3B1-4497-4A69-8745-3014CC47F13D}
 		{1C7D45D7-955C-4691-97B9-B60EE5288858} = {83E2B3B1-4497-4A69-8745-3014CC47F13D}
+		{0FCF9653-6269-42AA-BA31-3B89E361AF90} = {83E2B3B1-4497-4A69-8745-3014CC47F13D}
 	EndGlobalSection
 EndGlobal
