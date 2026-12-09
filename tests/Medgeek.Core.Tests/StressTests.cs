@@ -130,4 +130,48 @@ public class StressTests
         Assert.Equal(0L, MemoryPattern.BytesToTest(4 * G, G, 70));
         Assert.Equal(0L, MemoryPattern.BytesToTest(32 * G, 20 * G, 70) % (64L * 1024 * 1024));
     }
+
+    [Fact]
+    public void Charge_variable_alterne()
+    {
+        int on = 0, off = 0, switches = 0;
+        bool prev = true;
+        for (int ms = 0; ms < 120_000; ms += 50)
+        {
+            var a = LoadSchedule.IsActive(TimeSpan.FromMilliseconds(ms));
+            if (a) on++; else off++;
+            if (a != prev) switches++;
+            prev = a;
+        }
+        Assert.True(LoadSchedule.IsActive(TimeSpan.Zero));               // commence par une phase de charge
+        Assert.True(on > off * 1.2);                                     // plus de charge que de repos
+        Assert.True(off > 0);
+        Assert.True(switches >= 40);                                     // ~ toutes les 1,5 à 5,5 s
+        Assert.Equal(LoadSchedule.IsActive(TimeSpan.FromSeconds(77.7)), LoadSchedule.IsActive(TimeSpan.FromSeconds(77.7))); // reproductible
+    }
+
+    [Fact]
+    public void Grand_jeu_de_donnees_deterministe()
+    {
+        var buf = new double[CpuWorkload.LargeDataLength];
+        foreach (var mode in new[] { CpuMode.Scalaire, CpuMode.Vectoriel })
+        {
+            var a = CpuWorkload.LargeData(mode, 2, buf, passes: 1);
+            var b = CpuWorkload.LargeData(mode, 2, buf, passes: 1);
+            Assert.Equal(a, b);
+            Assert.NotEqual(a, CpuWorkload.LargeData(mode, 5, buf, passes: 1));
+        }
+    }
+
+    [Fact]
+    public void Cibles_GPU()
+    {
+        Assert.True(StressTargets.Vram.HasGpu());
+        Assert.True((StressTargets.Cpu | StressTargets.Gpu).HasGpu());
+        Assert.False((StressTargets.Cpu | StressTargets.Ram).HasGpu());
+        // La température GPU est surveillée pendant un test VRAM seul
+        var m = new SafetyMonitor(new StressLimits { GpuTempMax = 80 }, StressTargets.Vram, T0, TimeSpan.FromMinutes(5));
+        Assert.Equal(StopKind.TemperatureGpu, m.Evaluate(S(1, gpu: 81))!.Kind);
+        Assert.True(new StopReason(StopKind.ErreurWhea, "x").IsFailure);
+    }
 }

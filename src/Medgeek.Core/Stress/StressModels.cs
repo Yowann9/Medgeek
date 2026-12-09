@@ -11,6 +11,72 @@ public enum StressTargets
     Cpu = 1,
     Ram = 2,
     Gpu = 4,
+    /// <summary>Mémoire de la carte graphique (écriture / relecture de motifs).</summary>
+    Vram = 8,
+}
+
+/// <summary>Taille des données du calcul processeur.</summary>
+public enum CpuDataSize
+{
+    /// <summary>Tient dans les registres et le cache L1 : chauffe et sollicite les cœurs au maximum.</summary>
+    Petit,
+    /// <summary>Plusieurs Mo par cœur : sollicite aussi le cache L3 et le contrôleur mémoire.</summary>
+    Grand,
+}
+
+/// <summary>Forme de la charge dans le temps.</summary>
+public enum LoadPattern
+{
+    /// <summary>100 % en continu.</summary>
+    Constante,
+    /// <summary>Alternance brutale charge / repos : piège les instabilités de tension (transitoires).</summary>
+    Variable,
+}
+
+/// <summary>Erreur relevée pendant le test (sans forcément l'arrêter).</summary>
+public sealed record StressError(DateTime Time, string Component, string Detail);
+
+/// <summary>
+/// Planning de la charge variable : phases de charge de 1 à 4 s et de repos de 0,3 à 1,5 s,
+/// pseudo-aléatoires mais reproductibles. Tous les fils suivent le même planning, pour que la
+/// consommation saute d'un coup (c'est ce qui stresse les étages d'alimentation).
+/// </summary>
+public static class LoadSchedule
+{
+    public static bool IsActive(TimeSpan elapsed, int seed = 0)
+    {
+        var t = elapsed.TotalSeconds;
+        double cursor = 0;
+        for (uint cycle = 0; ; cycle++)
+        {
+            var h = Hash(cycle, seed);
+            var on = 1.0 + (h % 3000) / 1000.0;          // 1 à 4 s
+            var off = 0.3 + ((h >> 16) % 1200) / 1000.0; // 0,3 à 1,5 s
+            if (t < cursor + on) return true;
+            if (t < cursor + on + off) return false;
+            cursor += on + off;
+        }
+    }
+
+    private static uint Hash(uint x, int seed)
+    {
+        unchecked
+        {
+            x ^= (uint)seed * 0x9E3779B9u;
+            x = (x ^ 61) ^ (x >> 16);
+            x *= 9;
+            x ^= x >> 4;
+            x *= 0x27d4eb2d;
+            x ^= x >> 15;
+            return x;
+        }
+    }
+}
+
+public static class StressTargetsExtensions
+{
+    /// <summary>La carte graphique est sollicitée (calcul ou VRAM) : sa température est surveillée.</summary>
+    public static bool HasGpu(this StressTargets t) => (t & (StressTargets.Gpu | StressTargets.Vram)) != 0;
 }
 
 /// <summary>Variante de calcul processeur.</summary>
@@ -63,6 +129,8 @@ public enum StopKind
     ErreurCalcul,
     ErreurMemoire,
     ErreurGpu,
+    ErreurVram,
+    ErreurWhea,
     DureeMax,
 }
 
@@ -73,7 +141,7 @@ public sealed record StopReason(StopKind Kind, string Message)
 
     /// <summary>Le matériel est en cause (instabilité, surchauffe), pas seulement une limite atteinte.</summary>
     public bool IsFailure => Kind is StopKind.TemperatureCpu or StopKind.TemperatureGpu or StopKind.ErreurCalcul
-                                     or StopKind.ErreurMemoire or StopKind.ErreurGpu;
+                                     or StopKind.ErreurMemoire or StopKind.ErreurGpu or StopKind.ErreurVram or StopKind.ErreurWhea;
 }
 
 /// <summary>
@@ -115,7 +183,7 @@ public sealed class SafetyMonitor
         if (s.GpuTemp is double gt)
         {
             _lastGpuTemp = s.Time;
-            if (_targets.HasFlag(StressTargets.Gpu) && gt >= _limits.GpuTempMax)
+            if (_targets.HasGpu() && gt >= _limits.GpuTempMax)
                 return new(StopKind.TemperatureGpu, $"Carte graphique à {gt:0} °C (limite {_limits.GpuTempMax:0} °C) : arrêt immédiat.");
         }
         return CheckClock(s.Time);
@@ -127,7 +195,7 @@ public sealed class SafetyMonitor
         var timeout = TimeSpan.FromSeconds(_limits.SensorTimeoutSeconds);
         if (now - _lastCpuTemp > timeout)
             return new(StopKind.CapteurMuet, "Température du processeur illisible : arrêt par sécurité.");
-        if (_targets.HasFlag(StressTargets.Gpu) && now - _lastGpuTemp > timeout)
+        if (_targets.HasGpu() && now - _lastGpuTemp > timeout)
             return new(StopKind.CapteurMuet, "Température de la carte graphique illisible : arrêt par sécurité.");
         if (now - _start >= _planned)
             return _planned >= TimeSpan.FromMinutes(_limits.MaxMinutes) && _planned > TimeSpan.Zero
@@ -239,6 +307,38 @@ public static class CpuWorkload
 
     public static ulong Run(CpuMode mode, int seed, int iterations) =>
         mode == CpuMode.Vectoriel ? Vectorized(seed, iterations) : Scalar(seed, iterations);
+
+    /// <summary>Nombre de doubles du grand jeu de données (4 Mo par fil).</summary>
+    public const int LargeDataLength = 512 * 1024;
+
+    /// <summary>
+    /// Grand jeu de données : réinitialise puis parcourt plusieurs fois un tableau de 4 Mo
+    /// (lecture, calcul, écriture) — le résultat sollicite caches et mémoire, et reste déterministe.
+    /// </summary>
+    public static ulong LargeData(CpuMode mode, int seed, double[] buffer, int passes = 4)
+    {
+        for (int i = 0; i < buffer.Length; i++) buffer[i] = 1.0 + ((i * 2654435761u + (uint)seed) % 1000) * 1e-3;
+        var k = new Vector<double>(0.999999);
+        var e = new Vector<double>(1e-6);
+        for (int p = 0; p < passes; p++)
+        {
+            if (mode == CpuMode.Vectoriel)
+            {
+                var span = System.Runtime.InteropServices.MemoryMarshal.Cast<double, Vector<double>>(buffer.AsSpan());
+                for (int i = 1; i < span.Length; i++) span[i] = span[i] * k + span[i - 1] * e;
+            }
+            else
+            {
+                for (int i = 1; i < buffer.Length; i++) buffer[i] = Math.FusedMultiplyAdd(buffer[i], 0.999999, buffer[i - 1] * 1e-6);
+            }
+            // Parcours à grands pas (accès dispersés : défauts de cache)
+            for (int i = 0, j = 0; i < buffer.Length; i++, j = (j + 4099) % buffer.Length)
+                buffer[j] = buffer[j] * 0.9999999 + buffer[i] * 1e-7;
+        }
+        ulong h = 1469598103934665603UL ^ (ulong)seed;
+        for (int i = 0; i < buffer.Length; i += 61) h = (h ^ (ulong)BitConverter.DoubleToInt64Bits(buffer[i])) * 1099511628211UL;
+        return h;
+    }
 }
 
 /// <summary>Motifs du test mémoire : chaque case reçoit une valeur dépendant de sa position et du passage.</summary>

@@ -93,6 +93,9 @@ aucun catalogue ne peut les désactiver.
   chaque calcul est refait et comparé : un résultat différent = système instable.
 - **Mémoire** : jusqu'à 70 % de la RAM libre (toujours 1,5 Go ou 10 % laissés à Windows), motifs écrits puis relus.
 - **Carte graphique** : calcul Direct3D 11 (Vortice, MIT) sur la carte la mieux dotée, par lots courts (jamais de plantage du pilote).
+- **VRAM** : jusqu'à 75 % de la mémoire de la carte remplie de motifs puis relue par la carte elle-même.
+- **Erreurs WHEA** surveillées en direct ; **charge variable** (pics) ; données **petites** ou **grandes** ; cœur fautif identifié ;
+  préréglages (Processeur, Mémoire, Carte graphique, VRAM, Alimentation, PC complet) ; graphiques ; rapport .txt + relevés .csv dans `logs\stress`.
 - **Arrêt automatique obligatoire** : température processeur / carte graphique (95 / 90 °C par défaut, `settings.json`),
   capteur muet 10 s, erreur de calcul, erreur mémoire, erreur GPU, durée maximale (60 min).
   Sans température lisible, le test refuse de démarrer.

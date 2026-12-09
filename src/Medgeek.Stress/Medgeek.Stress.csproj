@@ -12,5 +12,6 @@
     <!-- Vortice.Windows : liaisons Direct3D 11 / DXGI / compilateur HLSL de Windows (licence MIT) -->
     <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
     <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="8.0.1" />
   </ItemGroup>
 </Project>

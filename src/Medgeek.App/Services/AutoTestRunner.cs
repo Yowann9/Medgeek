@@ -178,12 +178,14 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : anti-adware", ex);
             }
 
-            // Stress : mini-test de 20 s (processeur + 10 % de la RAM libre + carte graphique),
+            // Stress : mini-test de 25 s (processeur grand jeu de données + 10 % de la RAM libre + GPU + VRAM, charge variable),
             // pour vérifier le moteur et l'arrêt automatique. Sans danger : surveillé comme un vrai test.
             try
             {
-                var r = await _main.Stress.RunAsync(Medgeek.Core.Stress.StressTargets.Cpu | Medgeek.Core.Stress.StressTargets.Ram | Medgeek.Core.Stress.StressTargets.Gpu,
-                    TimeSpan.FromSeconds(20), Medgeek.Core.Stress.CpuMode.Vectoriel, ramPercent: 10);
+                var r = await _main.Stress.RunAsync(
+                    Medgeek.Core.Stress.StressTargets.Cpu | Medgeek.Core.Stress.StressTargets.Ram | Medgeek.Core.Stress.StressTargets.Gpu | Medgeek.Core.Stress.StressTargets.Vram,
+                    TimeSpan.FromSeconds(25), Medgeek.Core.Stress.CpuMode.Vectoriel, ramPercent: 10,
+                    data: Medgeek.Core.Stress.CpuDataSize.Grand, pattern: Medgeek.Core.Stress.LoadPattern.Variable, stopOnError: true);
                 Line($"Stress (20 s) : {_main.Stress.Verdict}");
                 foreach (var l in _main.Stress.ResultLines) Line("   " + l);
                 if (r is null) Line("Stress : non lancé (déjà en cours ?)");

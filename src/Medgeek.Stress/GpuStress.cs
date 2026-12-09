@@ -47,8 +47,11 @@ internal sealed class GpuStress : IDisposable
 
     public string AdapterName { get; private set; } = "";
 
-    /// <summary>Prépare la carte graphique. Lève une exception si Direct3D 11 n'est pas disponible.</summary>
-    public void Initialize()
+    /// <summary>
+    /// Crée un périphérique Direct3D 11 sur la carte graphique qui a le plus de mémoire dédiée
+    /// (la carte dédiée d'un portable, pas le circuit intégré).
+    /// </summary>
+    internal static (ID3D11Device Device, ID3D11DeviceContext Context, string Name, ulong DedicatedBytes) CreateBestDevice()
     {
         using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
         IDXGIAdapter1? best = null;
@@ -66,11 +69,18 @@ internal sealed class GpuStress : IDisposable
             else adapter.Dispose();
         }
         if (best is null) throw new InvalidOperationException("Aucune carte graphique Direct3D 11 trouvée.");
-        AdapterName = best.Description1.Description;
-
+        var name = best.Description1.Description;
         D3D11.D3D11CreateDevice(best, DriverType.Unknown, DeviceCreationFlags.None,
             [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0], out ID3D11Device device, out ID3D11DeviceContext context).CheckError();
         best.Dispose();
+        return (device, context, name, bestMemory);
+    }
+
+    /// <summary>Prépare la carte graphique. Lève une exception si Direct3D 11 n'est pas disponible.</summary>
+    public void Initialize()
+    {
+        var (device, context, name, _) = CreateBestDevice();
+        AdapterName = name;
         _device = device;
         _context = context;
 
@@ -127,14 +137,15 @@ internal sealed class GpuStress : IDisposable
         return sw.Elapsed;
     }
 
-    /// <summary>Boucle de charge jusqu'à l'annulation.</summary>
-    public void Run(CancellationToken ct)
+    /// <summary>Boucle de charge jusqu'à l'annulation. <paramref name="active"/> : faux = repos (charge variable).</summary>
+    public void Run(CancellationToken ct, Func<bool>? active = null)
     {
         uint iterations = 64;
         SetIterations(iterations);
         // Calibrage : lots de 40 à 80 ms (très loin du délai de 2 s de Windows)
         while (!ct.IsCancellationRequested)
         {
+            if (active is not null && !active()) { Thread.Sleep(20); continue; }
             var t = RunBatch(ct);
             if (t < TimeSpan.FromMilliseconds(40) && iterations < 1 << 16) { iterations *= 2; SetIterations(iterations); }
             else if (t > TimeSpan.FromMilliseconds(80) && iterations > 8) { iterations /= 2; SetIterations(iterations); }
