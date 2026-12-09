@@ -315,6 +315,8 @@ public static class DebloatCatalog
             [
                 Lm(@"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0),
                 Lm(@"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds", 0),
+                // Certaines versions de Windows 11 verrouillent ces clés : on retire aussi le moteur des widgets
+                App("MicrosoftWindows.Client.WebExperience", "Widgets (Windows Web Experience Pack)", "9MSSGKG348SP"),
             ],
         },
         new()

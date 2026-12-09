@@ -133,7 +133,9 @@ public sealed class DebloatService
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex)
                 {
-                    var msg = $"{tweak.Title} : {ex.Message}";
+                    var msg = $"{tweak.Title} : " + (ex is UnauthorizedAccessException or System.Security.SecurityException
+                        ? "accès refusé par Windows (élément verrouillé sur ce PC)"
+                        : ex.Message);
                     errors.Add(msg);
                     AppLog.Warn($"Debloat — {action.Describe()}", ex);
                 }
