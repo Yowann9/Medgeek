@@ -303,7 +303,7 @@ public sealed class AutoTestRunner
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
-            dc.DrawRectangle(_window.Background, null, new Rect(0, 0, w, h));
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x0A, 0x0D, 0x14)), null, new Rect(0, 0, w, h)); // fond du bureau flouté, absent des captures
             dc.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, w, h));
         }
         bmp.Render(visual);

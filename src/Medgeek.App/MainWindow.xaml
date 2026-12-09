@@ -5,7 +5,7 @@
         Title="Medgeek — CLIC 58"
         Width="1360" Height="860" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgBrush}"
+        Background="Transparent"
         Foreground="{StaticResource TextBrush}"
         FontFamily="{StaticResource UiFont}" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
@@ -21,18 +21,86 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid>
+    <!-- Barre de titre intégrée : le contenu monte jusqu'en haut, les boutons Windows restent ceux du système -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="-1" UseAeroCaptionButtons="True" CornerRadius="0" />
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="Root">
+        <!-- ===== Fond : voile sombre + halos de couleur qui dérivent lentement (la matière que le verre « réfracte ») ===== -->
+        <Grid x:Name="Backdrop" IsHitTestVisible="False" ClipToBounds="True" Grid.ColumnSpan="2">
+            <Rectangle x:Name="Tint" Fill="#B30A0D14" />
+            <Canvas>
+                <Ellipse x:Name="BlobA" Width="900" Height="900" Canvas.Left="-250" Canvas.Top="-300" Opacity="0.55">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#FF14B8A6" Offset="0" />
+                            <GradientStop Color="#0014B8A6" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform><TranslateTransform x:Name="MoveA" /></Ellipse.RenderTransform>
+                </Ellipse>
+                <Ellipse x:Name="BlobB" Width="1000" Height="1000" Canvas.Left="600" Canvas.Top="250" Opacity="0.45">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#FF6366F1" Offset="0" />
+                            <GradientStop Color="#006366F1" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform><TranslateTransform x:Name="MoveB" /></Ellipse.RenderTransform>
+                </Ellipse>
+                <Ellipse x:Name="BlobC" Width="700" Height="700" Canvas.Left="200" Canvas.Top="450" Opacity="0.35">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#FFEC4899" Offset="0" />
+                            <GradientStop Color="#00EC4899" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform><TranslateTransform x:Name="MoveC" /></Ellipse.RenderTransform>
+                </Ellipse>
+                <Ellipse x:Name="BlobD" Width="650" Height="650" Canvas.Left="900" Canvas.Top="-200" Opacity="0.30">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#FF38BDF8" Offset="0" />
+                            <GradientStop Color="#0038BDF8" Offset="1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform><TranslateTransform x:Name="MoveD" /></Ellipse.RenderTransform>
+                </Ellipse>
+            </Canvas>
+            <Grid.Triggers>
+                <EventTrigger RoutedEvent="Loaded">
+                    <BeginStoryboard>
+                        <Storyboard RepeatBehavior="Forever" AutoReverse="True" Timeline.DesiredFrameRate="24">
+                            <DoubleAnimation Storyboard.TargetName="MoveA" Storyboard.TargetProperty="X" From="0" To="260" Duration="0:0:38" />
+                            <DoubleAnimation Storyboard.TargetName="MoveA" Storyboard.TargetProperty="Y" From="0" To="180" Duration="0:0:46" />
+                            <DoubleAnimation Storyboard.TargetName="MoveB" Storyboard.TargetProperty="X" From="0" To="-320" Duration="0:0:52" />
+                            <DoubleAnimation Storyboard.TargetName="MoveB" Storyboard.TargetProperty="Y" From="0" To="-160" Duration="0:0:41" />
+                            <DoubleAnimation Storyboard.TargetName="MoveC" Storyboard.TargetProperty="X" From="0" To="300" Duration="0:0:44" />
+                            <DoubleAnimation Storyboard.TargetName="MoveC" Storyboard.TargetProperty="Y" From="0" To="-220" Duration="0:0:57" />
+                            <DoubleAnimation Storyboard.TargetName="MoveD" Storyboard.TargetProperty="X" From="0" To="-260" Duration="0:0:49" />
+                            <DoubleAnimation Storyboard.TargetName="MoveD" Storyboard.TargetProperty="Y" From="0" To="240" Duration="0:0:36" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Grid.Triggers>
+        </Grid>
+
+        <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="232" />
+            <ColumnDefinition Width="248" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- ===== Menu latéral ===== -->
-        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+        <!-- ===== Menu latéral : panneau de verre flottant ===== -->
+        <Border Margin="12,12,0,12" CornerRadius="26" BorderThickness="1"
+                Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassEdgeStrong}"
+                Effect="{StaticResource GlassShadow}">
             <DockPanel Margin="12,16">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,22">
-                    <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource AccentBrush}">
-                        <TextBlock Text="&#xE95E;" Style="{StaticResource Icon}" Foreground="#06201C"
+                    <Border Width="36" Height="36" CornerRadius="12" Background="{StaticResource AccentGlass}"
+                            BorderBrush="{StaticResource GlassEdgeStrong}" BorderThickness="1" Effect="{StaticResource AccentGlow}">
+                        <TextBlock Text="&#xE95E;" Style="{StaticResource Icon}" Foreground="#042F2A"
                                    HorizontalAlignment="Center" FontSize="18" />
                     </Border>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
@@ -50,7 +118,7 @@
                         <DataTemplate DataType="{x:Type vm:NavItem}">
                             <DockPanel>
                                 <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Width="26" />
-                                <Border DockPanel.Dock="Right" CornerRadius="6" Padding="6,1" Background="{StaticResource BgBrush}"
+                                <Border DockPanel.Dock="Right" CornerRadius="9" Padding="7,1" Background="{StaticResource BgBrush}"
                                         Visibility="{Binding Badge, Converter={StaticResource EmptyCollapsed}}">
                                     <TextBlock Text="{Binding Badge}" FontSize="11" Style="{StaticResource Muted}" />
                                 </Border>
@@ -63,10 +131,10 @@
         </Border>
 
         <!-- ===== Contenu ===== -->
-        <DockPanel Grid.Column="1">
+        <DockPanel Grid.Column="1" Margin="0,30,0,0">
             <!-- Bandeau d'alerte pilote de capteurs -->
-            <Border DockPanel.Dock="Top" Background="#2A2111" BorderBrush="{StaticResource WarnBrush}" BorderThickness="0,0,0,1"
-                    Padding="20,10" Visibility="{Binding ShowDriverBanner, Converter={StaticResource BoolVis}}">
+            <Border DockPanel.Dock="Top" Background="#40E3A21A" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1" CornerRadius="16"
+                    Margin="20,8,20,0" Padding="16,10" Visibility="{Binding ShowDriverBanner, Converter={StaticResource BoolVis}}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Régler" Command="{Binding OpenSettingsCommand}" Margin="12,0,0,0" />
                     <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource WarnBrush}" Margin="0,0,10,0" />
@@ -74,7 +142,8 @@
                 </DockPanel>
             </Border>
 
-            <ContentControl Content="{Binding CurrentPage}" Margin="28,22,20,10" Focusable="False" />
+            <ContentControl Content="{Binding CurrentPage}" Margin="28,14,20,10" Focusable="False" />
         </DockPanel>
+        </Grid>
     </Grid>
 </Window>
