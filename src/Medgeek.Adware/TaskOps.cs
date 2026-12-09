@@ -6,7 +6,7 @@ using Medgeek.Core.Processes;
 namespace Medgeek.Adware;
 
 /// <summary>Tâches planifiées : liste, export XML, suppression et recréation (Planificateur de tâches, COM).</summary>
-internal static class TaskOps
+public static class TaskOps
 {
     private static dynamic Connect()
     {
