@@ -202,6 +202,8 @@ public sealed class AutoTestRunner
                 try
                 {
                     _main.SelectedItem = item;
+                    // Laisse WPF construire et dessiner la nouvelle page avant la capture
+                    await _window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                     if (item.Page is ComponentsViewModel or HomeViewModel)
                         await WaitUntil(() => !_main.Components.IsBusy && _main.Components.Sections.Count > 0, TimeSpan.FromSeconds(60));
                     await Task.Delay(1500);
@@ -304,9 +306,9 @@ public sealed class AutoTestRunner
         using (var dc = visual.RenderOpen())
         {
             dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x0A, 0x0D, 0x14)), null, new Rect(0, 0, w, h)); // fond du bureau flouté, absent des captures
-            dc.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, w, h));
         }
         bmp.Render(visual);
+        bmp.Render(root); // rendu direct de l'arbre visuel actuel (un VisualBrush pouvait montrer l'image précédente)
 
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bmp));

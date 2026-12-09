@@ -6,11 +6,16 @@ using Medgeek.Core;
 
 namespace Medgeek.App.Converters;
 
-/// <summary>Gravité → couleur du voyant.</summary>
+/// <summary>
+/// Gravité → couleur du voyant. Paramètre « text » : un texte « tout va bien » reste blanc
+/// (seuls les problèmes sont colorés, comme dans les applis Apple) ; « muted » : gris.
+/// </summary>
 public sealed class SeverityToBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
+        if (value is Severity.Ok or Severity.Unknown or Severity.Info && parameter is "text" or "muted")
+            return Application.Current.TryFindResource(parameter is "text" ? "TextBrush" : "MutedBrush") as Brush ?? Brushes.White;
         var key = value is Severity s
             ? s switch
             {
