@@ -18,7 +18,7 @@ logiciels, stress tests et rapport client — dans une seule application portabl
 | 3 | Nettoyage + installation de logiciels | ✅ livré |
 | 4 | Debloat (avec annulation par séance) | ✅ livré |
 | 5 | Anti-adware (règles JSON, heuristiques, Defender, quarantaine) | ✅ livré |
-| 6 | Stress tests | à venir |
+| 6 | Stress tests CPU / RAM / GPU avec arrêt automatique | ✅ livré |
 | 7 | Assistant « Intervention complète », finitions | à venir |
 
 ## Récupérer l'exe
@@ -86,3 +86,14 @@ aucun catalogue ne peut les désactiver.
 - **Quarantaine** : `C:\ProgramData\Medgeek\Quarantine\<date-heure>\` — fichiers déplacés, registre exporté
   en .reg, tâches exportées en XML, services désactivés (pas supprimés), raccourcis sauvegardés.
   « Tout restaurer » remet chaque élément. Les programmes, eux, sont désinstallés par leur désinstalleur officiel.
+
+## Stress tests
+
+- **Processeur** : calcul vectoriel (AVX/AVX2 si disponibles, chauffe maximale) ou scalaire, sur tous les cœurs ;
+  chaque calcul est refait et comparé : un résultat différent = système instable.
+- **Mémoire** : jusqu'à 70 % de la RAM libre (toujours 1,5 Go ou 10 % laissés à Windows), motifs écrits puis relus.
+- **Carte graphique** : calcul Direct3D 11 (Vortice, MIT) sur la carte la mieux dotée, par lots courts (jamais de plantage du pilote).
+- **Arrêt automatique obligatoire** : température processeur / carte graphique (95 / 90 °C par défaut, `settings.json`),
+  capteur muet 10 s, erreur de calcul, erreur mémoire, erreur GPU, durée maximale (60 min).
+  Sans température lisible, le test refuse de démarrer.
+- Détection de la baisse de fréquence sous charge (throttling) → refroidissement à vérifier.

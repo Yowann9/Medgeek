@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Medgeek.Core.Sensors;
+using Medgeek.Core.Stress;
 
 namespace Medgeek.Core.Settings;
 
@@ -34,11 +35,15 @@ public sealed class AppSettings
 
     public List<ThresholdRule> Thresholds { get; set; } = ThresholdEvaluator.DefaultRules();
 
+    /// <summary>Seuils d'arrêt automatique des stress tests (bornés à des valeurs sûres).</summary>
+    public StressLimits Stress { get; set; } = new();
+
     /// <summary>Normalise les valeurs aberrantes (fichier modifié à la main).</summary>
     public void Sanitize()
     {
         Company ??= new CompanyInfo();
         Thresholds ??= ThresholdEvaluator.DefaultRules();
+        Stress = (Stress ?? new StressLimits()).Sanitized();
         SensorRefreshMs = Math.Clamp(SensorRefreshMs, 250, 10_000);
         SensorHistoryPoints = Math.Clamp(SensorHistoryPoints, 10, 3600);
     }

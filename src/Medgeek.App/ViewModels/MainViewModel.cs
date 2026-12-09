@@ -41,6 +41,7 @@ public sealed partial class MainViewModel : ObservableObject
         Software = new SoftwareViewModel(services);
         Debloat = new DebloatViewModel(services);
         Adware = new AdwareViewModel(services);
+        Stress = new StressViewModel(services);
 
         Items =
         [
@@ -52,8 +53,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Logiciels", "", () => Software),
             new("Debloat", "", () => Debloat),
             new("Anti-adware", "", () => Adware),
-            new("Stress tests", "", () => Placeholder("Stress tests",
-                "CPU (avec et sans AVX), RAM, GPU, combiné. Surveillance et arrêt automatique sur seuil.", "Étape 6"), "Étape 6"),
+            new("Stress tests", "", () => Stress),
             new("Intervention", "", () => Placeholder("Intervention complète",
                 "Assistant guidé de bout en bout, journal d'intervention et rapport client PDF avant/après.", "Étape 7"), "Étape 7"),
             new("Paramètres", "", () => new SettingsViewModel(services, RefreshDriverState, () => RunAutoTest?.Invoke() ?? Task.CompletedTask)),
@@ -71,6 +71,7 @@ public sealed partial class MainViewModel : ObservableObject
     public SoftwareViewModel Software { get; }
     public DebloatViewModel Debloat { get; }
     public AdwareViewModel Adware { get; }
+    public StressViewModel Stress { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 

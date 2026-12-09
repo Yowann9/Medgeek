@@ -12,6 +12,7 @@
             <conv:BoolToVisibilityConverter x:Key="BoolVis" />
             <conv:EmptyToCollapsedConverter x:Key="EmptyCollapsed" />
             <conv:CountToVisibilityConverter x:Key="CountVis" />
+            <conv:InverseBoolConverter x:Key="InverseBool" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -12,6 +12,7 @@ Toutes les fonctions sont réimplémentées à partir des API Windows et des bib
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) 8.3.2 | Base MVVM | MIT (.NET Foundation) | Bibliothèque non modifiée. |
 | [QuestPDF](https://www.questpdf.com) 2024.12.3 | Rapports PDF | QuestPDF Community License (gratuite pour les entreprises sous 1 M$ de chiffre d'affaires annuel — CLIC 58 est éligible) | Bibliothèque non modifiée. |
 | [System.Diagnostics.EventLog](https://www.nuget.org/packages/System.Diagnostics.EventLog) 8.0.1 | Lecture des journaux d'événements | MIT (Microsoft) | Bibliothèque non modifiée. |
+| [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) 3.8.3 (Direct3D11, D3DCompiler, DXGI) + SharpGen.Runtime | Charge GPU des stress tests (Direct3D 11) | MIT | Bibliothèques non modifiées. Le compilateur HLSL utilisé est celui de Windows (d3dcompiler_47.dll). |
 | [System.ServiceProcess.ServiceController](https://www.nuget.org/packages/System.ServiceProcess.ServiceController) 8.0.1 | Arrêt / redémarrage de Windows Update pendant le nettoyage | MIT (Microsoft) | Bibliothèque non modifiée. |
 | winget (App Installer) | Installation des logiciels | MIT (Microsoft) | Outil de Windows appelé en ligne de commande, non redistribué. Installé sur demande depuis sa page officielle GitHub s'il manque. |
 | [xUnit](https://github.com/xunit/xunit) 2.9.2 | Tests unitaires (non livré) | Apache 2.0 | Outil de développement uniquement. |

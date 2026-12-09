@@ -100,6 +100,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         AppLog.Info("Fermeture de Medgeek : remise en état du PC.");
+        // Un stress test en cours est arrêté avant tout le reste
+        try { (MainWindow?.DataContext as MainViewModel)?.Stress.Abort(); } catch { /* fermeture quand même */ }
         _services?.Dispose();
         base.OnExit(e);
     }

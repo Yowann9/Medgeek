@@ -35,6 +35,9 @@ public sealed class AppServices : IDisposable
     /// <summary>Espace libéré pendant la session (pour le rapport final).</summary>
     public long SessionFreedBytes { get; set; }
 
+    /// <summary>Stress tests réalisés pendant la session (repris dans le rapport d'intervention).</summary>
+    public List<Medgeek.Stress.StressResult> StressResults { get; } = [];
+
     private Task<string?>? _restorePoint;
 
     /// <summary>
