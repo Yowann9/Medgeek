@@ -99,11 +99,15 @@ public sealed class StressEngine : IDisposable
     /// <summary>À appeler à chaque mise à jour des capteurs (même avant le démarrage).</summary>
     public void OnSensors(IReadOnlyList<SensorReading> readings)
     {
+        // Fréquences des cœurs : « Core #1 » (AMD) ou « CPU Core #1 » (Intel), hors fréquence du bus
         var cpuClocks = readings.Where(r => r.Category == HardwareCategory.Cpu && r.Kind == SensorKind.Clock
-                                            && r.Name.StartsWith("Core", StringComparison.OrdinalIgnoreCase) && r.Value is > 0)
+                                            && r.Name.Contains("Core", StringComparison.OrdinalIgnoreCase)
+                                            && !r.Name.Contains("Bus", StringComparison.OrdinalIgnoreCase) && r.Value is > 0)
                                 .Select(r => r.Value!.Value).ToList();
-        var gpuLoad = readings.Where(r => r.Category == HardwareCategory.Gpu && r.Kind == SensorKind.Load && r.Value is not null)
-                              .Select(r => r.Value!.Value).DefaultIfEmpty().Max();
+        // Charge GPU : capteur « GPU Core » en priorité, sinon le plus haut des capteurs de charge (borné à 100 %)
+        var gpuLoads = readings.Where(r => r.Category == HardwareCategory.Gpu && r.Kind == SensorKind.Load && r.Value is not null).ToList();
+        var gpuLoad = Math.Min(100, gpuLoads.FirstOrDefault(r => r.Name.Equals("GPU Core", StringComparison.OrdinalIgnoreCase))?.Value
+                                    ?? gpuLoads.Select(r => r.Value!.Value).DefaultIfEmpty().Max());
         var sample = new StressSample(
             DateTime.Now,
             SensorSummary.CpuTemperature(readings)?.Value,
