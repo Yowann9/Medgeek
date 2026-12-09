@@ -45,6 +45,7 @@ public sealed partial class MainViewModel : ObservableObject
         Benchmark = new BenchmarkViewModel(services, Components);
         Uninstaller = new UninstallerViewModel(services);
         Utilities = new UtilitiesViewModel(services);
+        Details = new DetailsViewModel(services, Components);
 
         Items =
         [
@@ -81,6 +82,7 @@ public sealed partial class MainViewModel : ObservableObject
     public BenchmarkViewModel Benchmark { get; }
     public UninstallerViewModel Uninstaller { get; }
     public UtilitiesViewModel Utilities { get; }
+    public DetailsViewModel Details { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 
@@ -104,6 +106,8 @@ public sealed partial class MainViewModel : ObservableObject
             _ = db.EnsureScannedAsync();
         if (CurrentPage is AdwareViewModel adw)
             _ = adw.EnsureScannedAsync();
+        if (CurrentPage is DetailsViewModel det)
+            _ = det.EnsureLoadedAsync();
         if (CurrentPage is UninstallerViewModel un)
             _ = un.EnsureLoadedAsync();
     }

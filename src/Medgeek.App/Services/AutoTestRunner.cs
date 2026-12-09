@@ -135,6 +135,23 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : nettoyage / logiciels", ex);
             }
 
+            // Détails du PC (SMART, CPUID, réseau, licence, sécurité) + test de connexion
+            try
+            {
+                await _main.Details.EnsureLoadedAsync();
+                await _main.Details.TestConnectionCommand.ExecuteAsync(null);
+                var text = _main.Details.Report() + "== Test de connexion : " + _main.Details.ConnectionStatus + Environment.NewLine
+                           + string.Join(Environment.NewLine, _main.Details.ConnectionSteps.Select(st => $"  {st.Name} [{st.Severity}] : {st.Result}"));
+                File.WriteAllText(Path.Combine(OutputDirectory, "details.txt"), text, Encoding.UTF8);
+                Line($"Détails : {_main.Details.Disks.Count} disque(s) — {string.Join(" ; ", _main.Details.Disks.Select(d => d.Model + " : " + d.Verdict))}");
+                Line($"Connexion : {_main.Details.ConnectionStatus}");
+            }
+            catch (Exception ex)
+            {
+                Line($"Détails ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : détails", ex);
+            }
+
             // Debloat : ANALYSE SEULE (aucun réglage appliqué)
             try
             {
