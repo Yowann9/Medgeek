@@ -100,6 +100,11 @@ public sealed partial class FilesCleanupViewModel : ObservableObject
 
     public FilesCleanupViewModel(AppServices services) => _services = services;
 
+    /// <summary>Assistant d'intervention : la confirmation a déjà été donnée globalement.</summary>
+    public bool Unattended { get; set; }
+    /// <summary>Octets libérés par le dernier nettoyage.</summary>
+    public long LastFreed { get; private set; }
+
     public ObservableCollection<CategoryRow> Categories { get; } = [];
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(CleanCommand))]
@@ -158,7 +163,7 @@ public sealed partial class FilesCleanupViewModel : ObservableObject
                    + string.Join("\n", selected.Select(c => "• " + c.Name))
                    + (risky.Count > 0 ? "\n\nAttention :\n" + string.Join("\n", risky) : "")
                    + "\n\nCes fichiers ne pourront pas être récupérés.";
-        if (MessageBox.Show(text, "Nettoyage", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+        if (!Unattended && MessageBox.Show(text, "Nettoyage", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
 
         IsBusy = true;
         _cts = new CancellationTokenSource();
@@ -177,6 +182,7 @@ public sealed partial class FilesCleanupViewModel : ObservableObject
                     : $"{Units.FormatBytes(r.Bytes)} libérés";
             }
             _services.SessionFreedBytes += freed;
+            LastFreed = freed;
             Status = $"Nettoyage terminé : {Units.FormatBytes(freed)} libérés.";
             AppLog.Info($"Nettoyage terminé : {freed} octets libérés.");
         }

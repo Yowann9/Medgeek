@@ -50,6 +50,7 @@ public sealed partial class MainViewModel : ObservableObject
         Items =
         [
             new("Accueil", "", () => new HomeViewModel(Hub, Components)),
+            new("Intervention", "", () => Intervention ??= new InterventionViewModel(services, this)),
             new("Diagnostic", "", () => Diagnostic),
             new("Composants", "", () => Components),
             new("Capteurs", "", () => new SensorsViewModel(Hub)),
@@ -61,8 +62,6 @@ public sealed partial class MainViewModel : ObservableObject
             new("Anti-adware", "", () => Adware),
             new("Stress tests", "", () => Stress),
             new("Benchmark", "\uEC4A", () => Benchmark),
-            new("Intervention", "", () => Placeholder("Intervention complète",
-                "Assistant guidé de bout en bout, journal d'intervention et rapport client PDF avant/après.", "Étape 7"), "Étape 7"),
             new("Paramètres", "", () => new SettingsViewModel(services, RefreshDriverState, () => RunAutoTest?.Invoke() ?? Task.CompletedTask)),
         ];
 
@@ -83,6 +82,7 @@ public sealed partial class MainViewModel : ObservableObject
     public UninstallerViewModel Uninstaller { get; }
     public UtilitiesViewModel Utilities { get; }
     public DetailsViewModel Details { get; }
+    public InterventionViewModel? Intervention { get; private set; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 
@@ -106,6 +106,8 @@ public sealed partial class MainViewModel : ObservableObject
             _ = db.EnsureScannedAsync();
         if (CurrentPage is AdwareViewModel adw)
             _ = adw.EnsureScannedAsync();
+        if (CurrentPage is InterventionViewModel iv)
+            iv.RefreshHistory();
         if (CurrentPage is DetailsViewModel det)
             _ = det.EnsureLoadedAsync();
         if (CurrentPage is UninstallerViewModel un)

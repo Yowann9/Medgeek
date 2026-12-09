@@ -123,6 +123,11 @@ public sealed partial class DebloatViewModel : ObservableObject
     }
 
     private readonly DebloatProfileStore _profiles;
+
+    /// <summary>Assistant d'intervention : la confirmation a déjà été donnée globalement.</summary>
+    public bool Unattended { get; set; }
+    /// <summary>Réglages appliqués lors de la dernière application.</summary>
+    public List<string> LastApplied { get; } = [];
     private readonly PowerService _power;
 
     public IReadOnlyList<TweakRow> Rows { get; }
@@ -387,7 +392,7 @@ public sealed partial class DebloatViewModel : ObservableObject
                    + "\n\nUn point de restauration est créé et l'état d'origine de chaque élément est enregistré : "
                    + "tout peut être rétabli depuis l'onglet « Annulation ».\n"
                    + "Les réglages « utilisateur » s'appliquent au compte Windows qui a lancé Medgeek.";
-        if (MessageBox.Show(text, "Debloat", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (!Unattended && MessageBox.Show(text, "Debloat", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
 
         IsBusy = true;
         _cts = new CancellationTokenSource();
@@ -402,8 +407,12 @@ public sealed partial class DebloatViewModel : ObservableObject
                 new Progress<string>(t => Status = $"Application : {t}…"), _cts.Token);
 
             await ScanAsync();
+            LastApplied.Clear();
             foreach (var r in selected)
+            {
                 r.ResultText = r.State == TweakState.Applique ? "Appliqué" : r.State == TweakState.Partiel ? "Appliqué en partie (voir le journal)" : "";
+                if (r.State is TweakState.Applique or TweakState.Partiel) LastApplied.Add(r.Title);
+            }
 
             ExplorerRestartSuggested = selected.Any(r => r.Definition.NeedsExplorerRestart);
             Status = $"{result.Changes} modification(s) enregistrée(s) dans la séance {result.Session.Id}."

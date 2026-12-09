@@ -139,6 +139,209 @@
         </DockPanel>
     </DataTemplate>
 
+    <Style x:Key="PlainRow" TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="8,6">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2Brush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ================================================================ INTERVENTION -->
+    <DataTemplate DataType="{x:Type vm:InterventionViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Style="{StaticResource PageTitle}" Text="Intervention" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Tout l'atelier en un clic : diagnostic avant, nettoyage, anti-adware, optimisation, tests, diagnostic après et rapport PDF pour le client. Le mode « analyse seule » produit un bilan sans rien modifier, pour établir un devis." />
+            </StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="5*" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="4*" />
+                </Grid.ColumnDefinitions>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Client" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="Nom" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <TextBox Grid.Column="1" Text="{Binding ClientName, UpdateSourceTrigger=PropertyChanged}" Margin="0,3" />
+                                    <TextBlock Grid.Row="1" Text="Téléphone / e-mail" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ClientContact, UpdateSourceTrigger=PropertyChanged}" Margin="0,3" />
+                                    <TextBlock Grid.Row="2" Text="Motif de la visite" Style="{StaticResource Muted}" VerticalAlignment="Top" Margin="0,8,0,0" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Problem, UpdateSourceTrigger=PropertyChanged}" Margin="0,3"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
+                                    <TextBlock Grid.Row="3" Text="Remarques (rapport)" Style="{StaticResource Muted}" VerticalAlignment="Top" Margin="0,8,0,0" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Margin="0,3"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48"
+                                             ToolTip="Imprimé dans le rapport. Modifiable après coup puis « Refaire le rapport »." />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Déroulement" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <ListBox ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
+                                         Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}" Margin="0,0,0,8">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding}" FontSize="13.5" /></DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <ItemsControl ItemsSource="{Binding Steps}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:InterventionStep}">
+                                            <Border CornerRadius="10" Padding="10,7" Margin="0,0,0,4"
+                                                    Visibility="{Binding IsAvailable, Converter={StaticResource BoolVis}}">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource SelectedFill}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="32" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                                        <TextBlock Text="{Binding Result}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None"
+                                                                   Foreground="{Binding State, Converter={StaticResource SeverityBrush}, ConverterParameter=text}"
+                                                                   Visibility="{Binding Result, Converter={StaticResource EmptyCollapsed}}" />
+                                                    </StackPanel>
+                                                    <Ellipse Grid.Column="2" Width="9" Height="9" VerticalAlignment="Top" Margin="8,6,0,0"
+                                                             Fill="{Binding State, Converter={StaticResource SeverityBrush}}"
+                                                             Visibility="{Binding Result, Converter={StaticResource EmptyCollapsed}}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid Margin="0,10,0,0" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                    <TextBlock Text="Profil de debloat" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" Margin="0,3" HorizontalAlignment="Left" MinWidth="240" />
+                                    <TextBlock Grid.Row="1" Text="Durée du stress test" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <ListBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding StressDurations}" SelectedItem="{Binding SelectedStressDuration}"
+                                             Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}" Margin="0,3">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding}" FontSize="13" /></DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <DockPanel Grid.Column="2">
+                    <StackPanel DockPanel.Dock="Top">
+                        <WrapPanel Margin="0,0,0,8">
+                            <Button Style="{StaticResource AccentButton}" Command="{Binding StartCommand}" Content="{Binding StartText}" />
+                            <Button Command="{Binding StopCommand}" Content="Arrêter"
+                                    Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" />
+                            <Button Command="{Binding OpenPdfCommand}" Content="Ouvrir le rapport"
+                                    Visibility="{Binding LastPdf, Converter={StaticResource EmptyCollapsed}}" />
+                            <Button Command="{Binding RegenerateCommand}" Content="Refaire le rapport"
+                                    Visibility="{Binding LastPdf, Converter={StaticResource EmptyCollapsed}}"
+                                    ToolTip="Après avoir complété les remarques" />
+                            <Button Command="{Binding OpenFolderCommand}" Content="Dossiers clients" />
+                        </WrapPanel>
+                        <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6" Margin="0,0,0,8"
+                                     Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,10" />
+                    </StackPanel>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource Card}" Padding="12,10">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Journal" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                <ListBox ItemsSource="{Binding LogLines}" Background="Transparent" BorderThickness="0"
+                                         ItemContainerStyle="{StaticResource PlainRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Grid.Row="1" Text="Interventions précédentes" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="Aucune intervention enregistrée sur cette clé." Style="{StaticResource Muted}"
+                                           Visibility="{Binding History.Count, Converter={StaticResource CountVis}, ConverterParameter=empty}" />
+                                <ItemsControl ItemsSource="{Binding History}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:PastIntervention}">
+                                            <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,6">
+                                                <DockPanel>
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button Content="PDF" Command="{Binding DataContext.OpenPdfCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding}" />
+                                                        <Button Content="Dossier" Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding}" />
+                                                    </StackPanel>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" TextTrimming="None" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Grid>
+        </DockPanel>
+    </DataTemplate>
+
     <!-- ================================================================ DÉTAILS DU PC -->
     <DataTemplate DataType="{x:Type vm:DetailsViewModel}">
         <DockPanel>
@@ -1339,23 +1542,6 @@
     </DataTemplate>
 
     <!-- ================================================================ DÉSINSTALLATION -->
-    <Style x:Key="PlainRow" TargetType="ListBoxItem">
-        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="8,6">
-                        <ContentPresenter />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2Brush}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
 
     <DataTemplate DataType="{x:Type vm:UninstallerViewModel}">
         <DockPanel>

@@ -123,6 +123,11 @@ public sealed partial class AdwareViewModel : ObservableObject
         RefreshSessions();
     }
 
+    /// <summary>Assistant d'intervention : la confirmation a déjà été donnée globalement.</summary>
+    public bool Unattended { get; set; }
+    /// <summary>Résultat du dernier traitement (nombre traité, erreurs).</summary>
+    public (int Done, int Errors) LastTreatment { get; private set; }
+
     public string RulesFile => Path.Combine(_services.Paths.DataDirectory, "regles-adware.json");
     public string WhitelistFile => Path.Combine(_services.Paths.DataDirectory, "liste-blanche-adware.json");
 
@@ -316,7 +321,7 @@ public sealed partial class AdwareViewModel : ObservableObject
                    + (programs > 0 ? $"\n\n{programs} programme(s) seront désinstallés par leur désinstalleur officiel : suivez ses fenêtres (refusez les offres)." : "")
                    + "\n\nUn point de restauration est créé. Tout le reste va en quarantaine sur ce PC et peut être restauré depuis l'onglet « Quarantaine ». "
                    + "Les programmes concernés en cours d'exécution seront fermés.";
-        if (MessageBox.Show(text, "Anti-adware", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
+        if (!Unattended && MessageBox.Show(text, "Anti-adware", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK) return;
 
         IsBusy = true;
         _cts = new CancellationTokenSource();
@@ -328,6 +333,7 @@ public sealed partial class AdwareViewModel : ObservableObject
 
             var result = await _quarantine.ApplyAsync(selected.Select(d => d.Detection).ToList(),
                 new Progress<string>(s => Status = $"Traitement : {s}"), _cts.Token);
+            LastTreatment = (result.Done, result.Errors.Count);
             var message = $"{result.Done} élément(s) traité(s) (séance {result.Session.Id})."
                           + (result.Errors.Count > 0 ? $" {result.Errors.Count} erreur(s) : {string.Join(" | ", result.Errors.Take(3))}" : "");
             IsBusy = false;

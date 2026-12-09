@@ -88,6 +88,20 @@ public sealed class AutoTestRunner
                     }
                     File.WriteAllText(Path.Combine(OutputDirectory, "diagnostic.txt"), sb.ToString(), Encoding.UTF8);
                     Line($"Rapport PDF : {File.Exists(Path.Combine(OutputDirectory, "rapport-diagnostic.pdf"))}");
+
+                    // Rapport d'intervention d'exemple (mode bilan) à partir de ce diagnostic : vérifie la mise en page.
+                    var rec = new Medgeek.Core.Intervention.InterventionRecord
+                    {
+                        Mode = Medgeek.Core.Intervention.InterventionMode.AnalyseSeule,
+                        ClientName = "Test automatique", Problem = "Vérification du rapport", MachineTitle = diag.MachineTitle,
+                        Windows = diag.WindowsVersion, HardwareSummary = diag.HardwareSummary, ScoreBefore = diag.Score,
+                        ProblemsBefore = Medgeek.Core.Intervention.InterventionRecord.Summarize(diag),
+                        Proposals = [new("Exemple de proposition", "Ligne générée par le test automatique.", Medgeek.Core.Severity.Info)],
+                    };
+                    var pdf = Path.Combine(OutputDirectory, "rapport-intervention-exemple.pdf");
+                    var company = _services.Settings.Company;
+                    await Task.Run(() => Medgeek.Reporting.InterventionPdf.Generate(rec, company, null, pdf));
+                    Line($"Rapport d'intervention (exemple) : {File.Exists(pdf)}");
                 }
             }
             catch (Exception ex)

@@ -20,7 +20,10 @@ logiciels, stress tests et rapport client — dans une seule application portabl
 | 5 | Anti-adware (règles JSON, heuristiques, Defender, quarantaine) | ✅ livré |
 | 6 | Stress tests CPU / RAM / GPU avec arrêt automatique | ✅ livré |
 | 6 bis | Benchmark 3D façon Time Spy (score graphique / processeur / global, classement des PC) | ✅ livré |
-| 7 | Assistant « Intervention complète », finitions | à venir |
+| 6 ter | Désinstallation en masse (façon Bulk Crap Uninstaller), utilitaires (façon Glary) | ✅ livré |
+| 6 quater | Réparations (façon AdwCleaner), préinstallés des fabricants, alimentation, Windows Update, profils de debloat | ✅ livré |
+| 6 quinquies | Détails du PC (façon Speccy / UserDiag) : SMART, CPUID, réseau, test de connexion, licence, sécurité | ✅ livré |
+| 7 | Assistant « Intervention » (complète ou analyse seule) + rapport client PDF avant / après | ✅ livré |
 
 ## Récupérer l'exe
 
@@ -101,3 +104,22 @@ aucun catalogue ne peut les désactiver.
   capteur muet 10 s, erreur de calcul, erreur mémoire, erreur GPU, durée maximale (60 min).
   Sans température lisible, le test refuse de démarrer.
 - Détection de la baisse de fréquence sous charge (throttling) → refroidissement à vérifier.
+
+
+## Intervention (assistant)
+
+Page **Intervention** : on saisit le client et le motif, on coche les étapes, une seule confirmation, puis tout s'enchaîne :
+diagnostic initial → point de restauration → nettoyage → anti-adware → debloat (profil au choix) → SMART et test de connexion
+→ stress test (facultatif) → benchmark (facultatif) → diagnostic final → rapport PDF.
+
+- Mode **analyse seule** : rien n'est modifié ; le PDF « Bilan » liste l'état de santé et ce qui peut être fait (base de devis).
+- Tout est rangé dans `Clients\Nom_AAAA-MM-JJ_HHmm\` : `Rapport-intervention.pdf` (ou `Bilan.pdf`), diagnostics avant / après (PDF + JSON),
+  `intervention.json`, `journal.txt`. Les remarques peuvent être complétées après coup (« Refaire le rapport »).
+- Chaque modification reste annulable depuis sa page (séances Debloat, quarantaine Anti-adware, réparations, point de restauration).
+
+## Réparations (onglet de la page Anti-adware)
+
+Proxy, stratégies imposées aux navigateurs (« Géré par votre organisation »), fichier hosts, cache DNS, Winsock, TCP/IP,
+pare-feu, Windows Update. Avant chaque réparation, Medgeek sauvegarde ce qui va changer (export du registre, copie du hosts,
+export du pare-feu, renommage des dossiers) dans `C:\ProgramData\Medgeek\Quarantine\Reparations\` : « Tout rétablir » revient en arrière.
+Les réglages Edge posés par le debloat de Medgeek ne sont pas retirés.
