@@ -76,6 +76,12 @@ public sealed class LineChart : FrameworkElement
 
         // Échelle
         var all = (Series1 ?? []).Concat(Series2 ?? []).Where(v => !double.IsNaN(v)).ToList();
+        if (all.Count == 0)
+        {
+            var wait = Text("Les courbes s'affichent pendant le test.", 12, TextBrush);
+            dc.DrawText(wait, new Point(plot.Left + (plot.Width - wait.Width) / 2, plot.Top + (plot.Height - wait.Height) / 2));
+            return;
+        }
         double min = double.IsNaN(Minimum) ? (all.Count > 0 ? all.Min() : 0) : Minimum;
         double max2 = double.IsNaN(Maximum) ? (all.Count > 0 ? all.Max() : 1) : Maximum;
         if (!double.IsNaN(Limit)) max2 = Math.Max(max2, Limit + 2);
