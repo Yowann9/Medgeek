@@ -186,7 +186,7 @@ public sealed class AutoTestRunner
                     Medgeek.Core.Stress.StressTargets.Cpu | Medgeek.Core.Stress.StressTargets.Ram | Medgeek.Core.Stress.StressTargets.Gpu | Medgeek.Core.Stress.StressTargets.Vram,
                     TimeSpan.FromSeconds(25), Medgeek.Core.Stress.CpuMode.Vectoriel, ramPercent: 10,
                     data: Medgeek.Core.Stress.CpuDataSize.Grand, pattern: Medgeek.Core.Stress.LoadPattern.Variable, stopOnError: true);
-                Line($"Stress (20 s) : {_main.Stress.Verdict}");
+                Line($"Stress (25 s) : {_main.Stress.Verdict}");
                 foreach (var l in _main.Stress.ResultLines) Line("   " + l);
                 if (r is null) Line("Stress : non lancé (déjà en cours ?)");
             }

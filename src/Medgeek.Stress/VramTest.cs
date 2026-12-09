@@ -19,15 +19,15 @@ internal sealed class VramTest : IDisposable
     private const string Shader = """
         RWStructuredBuffer<uint> mem : register(u0);
         RWStructuredBuffer<uint> errs : register(u1);
-        cbuffer Params : register(b0) { uint count; uint pass; uint offset; uint unused; };
+        cbuffer Params : register(b0) { uint count; uint passIndex; uint offset; uint unused; };
 
         uint H(uint i)
         {
-            i ^= pass * 0x9E3779B9u;
+            i ^= passIndex * 0x9E3779B9u;
             i ^= i >> 16; i *= 0x7feb352du;
             i ^= i >> 15; i *= 0x846ca68bu;
             i ^= i >> 16;
-            return (pass & 1) ? ~i : i;
+            return (passIndex & 1) ? ~i : i;
         }
 
         [numthreads(256, 1, 1)]
