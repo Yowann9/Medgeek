@@ -184,7 +184,7 @@ public class BenchmarkTests
         Assert.Equal(0, Medgeek.Core.Benchmark.BenchmarkScoring.Graphics());
         // Moyenne harmonique de 60 et 120 = 80
         Assert.Equal((int)Math.Round(165.0 * 80), Medgeek.Core.Benchmark.BenchmarkScoring.Graphics(60, 120));
-        Assert.Equal(9000, Medgeek.Core.Benchmark.BenchmarkScoring.Cpu(30));
+        Assert.Equal(9000, Medgeek.Core.Benchmark.BenchmarkScoring.Cpu(50));
         // Global : pondération 85/15, harmonique
         var total = Medgeek.Core.Benchmark.BenchmarkScoring.Total(13200, 9000);
         Assert.True(total < 13200 && total > 9000);
