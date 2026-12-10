@@ -8,8 +8,8 @@
     <Color x:Key="SurfaceColor">#0FFFFFFF</Color>
     <Color x:Key="Surface2Color">#17FFFFFF</Color>
     <Color x:Key="BorderColor">#1AFFFFFF</Color>
-    <Color x:Key="TextColor">#F2F5F8</Color>
-    <Color x:Key="MutedColor">#98A2AF</Color>
+    <Color x:Key="TextColor">#F5F5F7</Color>
+    <Color x:Key="MutedColor">#A1A1A6</Color>
     <Color x:Key="AccentColor">#14B8A6</Color>
     <Color x:Key="AccentHoverColor">#5EEAD4</Color>
 
@@ -45,8 +45,18 @@
         <GradientStop Color="#14FFFFFF" Offset="0.4" />
         <GradientStop Color="#0FFFFFFF" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="AccentGlass" Color="#14B8A6" />
-    <SolidColorBrush x:Key="AccentGlassHover" Color="#2DD4BF" />
+    <LinearGradientBrush x:Key="AccentGlass" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#2DD4BF" Offset="0" />
+        <GradientStop Color="#0D9488" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentGlassHover" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#5EEAD4" Offset="0" />
+        <GradientStop Color="#14B8A6" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="AccentSoft" Color="#2614B8A6" />
+    <SolidColorBrush x:Key="HairlineBrush" Color="#1FFFFFFF" />
+    <DropShadowEffect x:Key="AccentGlow" BlurRadius="24" ShadowDepth="0" Opacity="0.45" Color="#14B8A6" RenderingBias="Performance" />
+    <DropShadowEffect x:Key="SoftShadow" BlurRadius="30" ShadowDepth="6" Direction="270" Opacity="0.30" Color="#000000" RenderingBias="Performance" />
     <SolidColorBrush x:Key="SelectedFill" Color="#24FFFFFF" />
     <DropShadowEffect x:Key="GlassShadow" BlurRadius="40" ShadowDepth="8" Direction="270" Opacity="0.25" Color="#000000" RenderingBias="Performance" />
 
@@ -63,21 +73,24 @@
     </Style>
     <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontSize" Value="34" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Margin" Value="0,0,0,2" />
+        <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
     <Style x:Key="PageSubtitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="FontSize" Value="13.5" />
-        <Setter Property="Margin" Value="0,0,0,22" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MaxWidth" Value="900" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="LineHeight" Value="20" />
+        <Setter Property="Margin" Value="0,0,0,24" />
     </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="17" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Margin" Value="0,6,0,12" />
     </Style>
     <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
@@ -93,18 +106,18 @@
         <Setter Property="Background" Value="{StaticResource GlassFill}" />
         <Setter Property="BorderBrush" Value="{StaticResource GlassEdge}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="16" />
-        <Setter Property="Padding" Value="20" />
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Padding" Value="22" />
         <Setter Property="Margin" Value="0,0,0,16" />
     </Style>
 
     <!-- ===== Boutons (pilules de verre) ===== -->
     <Style x:Key="BaseButton" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-        <Setter Property="Background" Value="{StaticResource Surface2Brush}" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="16,7" />
+        <Setter Property="Background" Value="#0AFFFFFF" />
+        <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="18,8" />
         <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Cursor" Value="Hand" />
@@ -118,7 +131,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid>
                         <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="18" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                     </Grid>
@@ -148,9 +161,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Grid>
+                        <Border x:Name="Glow" Background="{TemplateBinding Background}" CornerRadius="18" Opacity="0.55"
+                                Effect="{StaticResource AccentGlow}" />
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentGlassHover}" />
@@ -160,6 +177,7 @@
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
+                            <Setter TargetName="Glow" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -325,23 +343,74 @@
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Margin" Value="0,1" />
+        <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="9" Padding="10,7">
-                        <ContentPresenter />
-                    </Border>
+                    <Grid>
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Padding="10,7">
+                            <ContentPresenter />
+                        </Border>
+                        <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left" Margin="-2,0,0,0"
+                                Background="{StaticResource AccentHoverBrush}" Visibility="Collapsed" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="#12FFFFFF" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedFill}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}" />
+                            <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- ===== Grande carte d'action (accueil) : se soulève légèrement au survol ===== -->
+    <Style x:Key="ActionCard" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,0,14,14" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="RenderTransform">
+            <Setter.Value><TranslateTransform /></Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{StaticResource GlassFill}" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1"
+                            CornerRadius="20" Padding="20,18">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#1CFFFFFF" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource GlassEdgeStrong}" />
+                            <Setter Property="RenderTransform">
+                                <Setter.Value><TranslateTransform Y="-2" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#0AFFFFFF" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Pastille d'icône dégradée (cartes d'action, logo) -->
+    <Style x:Key="IconBadge" TargetType="Border">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="Background" Value="{StaticResource AccentGlass}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 </ResourceDictionary>

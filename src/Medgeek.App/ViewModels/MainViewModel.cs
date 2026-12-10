@@ -22,6 +22,17 @@ public sealed class NavItem
 
     public string Title { get; }
     public string Glyph { get; }
+
+    /// <summary>Rubrique du menu (les pages sont rangées par usage pour un menu lisible).</summary>
+    public string Group => Title switch
+    {
+        "Accueil" or "Intervention" => "",
+        "Diagnostic" or "Composants" or "Capteurs" => "ANALYSER",
+        "Nettoyage" or "Désinstallation" or "Logiciels" or "Pilotes" or "Utilitaires" => "ENTRETENIR",
+        "Debloat" or "Anti-adware" => "OPTIMISER ET PROTÉGER",
+        "Stress tests" or "Benchmark" => "TESTER",
+        _ => "RÉGLAGES",
+    };
     /// <summary>Petite étiquette (ex. "Étape 2" pour un module pas encore développé).</summary>
     public string? Badge { get; }
     /// <summary>
@@ -73,9 +84,9 @@ public sealed partial class MainViewModel : ObservableObject
             new("Composants", "", () => Details),
             new("Capteurs", "", () => new SensorsViewModel(Hub)),
             new("Nettoyage", "", () => Cleanup),
+            new("Désinstallation", "\uE74D", () => Uninstaller),
             new("Logiciels", "", () => Software),
             new("Pilotes", "\uE964", () => Drivers),
-            new("Désinstallation", "\uE74D", () => Uninstaller),
             new("Utilitaires", "\uE90F", () => Utilities),
             new("Debloat", "", () => Debloat),
             new("Anti-adware", "", () => Adware),
@@ -84,6 +95,8 @@ public sealed partial class MainViewModel : ObservableObject
             new("Paramètres", "", () => new SettingsViewModel(services, RefreshDriverState, () => RunAutoTest?.Invoke() ?? Task.CompletedTask)),
         ];
 
+        NavView = System.Windows.Data.CollectionViewSource.GetDefaultView(Items);
+        NavView.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(NavItem.Group)));
         SelectedItem = Items[0];
         Version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "";
         RefreshDriverState();
@@ -103,6 +116,9 @@ public sealed partial class MainViewModel : ObservableObject
     public DetailsViewModel Details { get; }
     public InterventionViewModel? Intervention { get; private set; }
     public DriversViewModel Drivers { get; }
+
+    /// <summary>Menu groupé par rubriques.</summary>
+    public System.ComponentModel.ICollectionView NavView { get; private set; } = null!;
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 

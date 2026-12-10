@@ -64,20 +64,20 @@
             </Grid.Triggers>
         </Grid>
 
-        <Grid>
+        <Grid x:Name="MainLayout" Opacity="0">
+        <Grid.RenderTransform><TranslateTransform x:Name="MainShift" /></Grid.RenderTransform>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="250" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- ===== Menu latéral : panneau de verre flottant ===== -->
-        <Border Margin="10,10,0,10" CornerRadius="18" BorderThickness="1"
+        <Border Margin="12,12,0,12" CornerRadius="22" BorderThickness="1"
                 Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource GlassEdge}"
                 Effect="{StaticResource GlassShadow}">
             <DockPanel Margin="12,16">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,4,0,26">
-                    <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource AccentGlass}"
-                            >
+                    <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource AccentGlass}">
                         <TextBlock Text="&#xE95E;" Style="{StaticResource Icon}" Foreground="White"
                                    HorizontalAlignment="Center" FontSize="18" />
                     </Border>
@@ -90,8 +90,18 @@
                 <TextBlock DockPanel.Dock="Bottom" Margin="8,10,0,0" Style="{StaticResource Muted}" FontSize="12"
                            Text="{Binding Version, StringFormat='Version {0}'}" />
 
-                <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                <ListBox ItemsSource="{Binding NavView}" SelectedItem="{Binding SelectedItem}"
                          Style="{StaticResource NavList}" ItemContainerStyle="{StaticResource NavItem}">
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" FontSize="10.5" FontWeight="SemiBold" Foreground="#8A8A8F"
+                                               Margin="12,16,0,4" Visibility="{Binding Name, Converter={StaticResource EmptyCollapsed}}" />
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:NavItem}">
                             <DockPanel>
@@ -128,8 +138,54 @@
                 </DockPanel>
             </Border>
 
-            <ContentControl Content="{Binding CurrentPage}" Margin="40,18,28,12" Focusable="False" />
+            <ContentControl x:Name="PageHost" Content="{Binding CurrentPage}" Margin="44,18,32,12" Focusable="False">
+                <ContentControl.RenderTransform><TranslateTransform x:Name="PageShift" /></ContentControl.RenderTransform>
+            </ContentControl>
         </DockPanel>
+        </Grid>
+
+        <!-- ===== Écran d'ouverture : logo qui apparaît en douceur, puis fondu vers l'application ===== -->
+        <Grid x:Name="Splash" IsHitTestVisible="False" Background="#F20A0C10">
+            <StackPanel x:Name="SplashContent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        RenderTransformOrigin="0.5,0.5" Opacity="0">
+                <StackPanel.RenderTransform><ScaleTransform x:Name="SplashScale" ScaleX="0.86" ScaleY="0.86" /></StackPanel.RenderTransform>
+                <Grid Width="112" Height="112" HorizontalAlignment="Center">
+                    <Border CornerRadius="30" Background="{StaticResource AccentGlass}" Opacity="0.6" Effect="{StaticResource AccentGlow}" />
+                    <Border CornerRadius="30" Background="{StaticResource AccentGlass}">
+                        <TextBlock Text="&#xE95E;" Style="{StaticResource Icon}" Foreground="White" FontSize="54" HorizontalAlignment="Center" />
+                    </Border>
+                </Grid>
+                <TextBlock Text="Medgeek" FontFamily="{StaticResource DisplayFont}" FontSize="44" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Margin="0,26,0,2" />
+                <TextBlock Text="par CLIC 58" Style="{StaticResource Muted}" FontSize="15" HorizontalAlignment="Center" />
+            </StackPanel>
+            <Grid.Triggers>
+                <EventTrigger RoutedEvent="Loaded">
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="SplashContent" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.7">
+                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="SplashScale" Storyboard.TargetProperty="ScaleX" From="0.86" To="1" Duration="0:0:1.1">
+                                <DoubleAnimation.EasingFunction><QuinticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="SplashScale" Storyboard.TargetProperty="ScaleY" From="0.86" To="1" Duration="0:0:1.1">
+                                <DoubleAnimation.EasingFunction><QuinticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="Splash" Storyboard.TargetProperty="Opacity" From="1" To="0" BeginTime="0:0:1.5" Duration="0:0:0.55">
+                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Splash" Storyboard.TargetProperty="Visibility">
+                                <DiscreteObjectKeyFrame KeyTime="0:0:2.1" Value="{x:Static Visibility.Collapsed}" />
+                            </ObjectAnimationUsingKeyFrames>
+                            <DoubleAnimation Storyboard.TargetName="MainLayout" Storyboard.TargetProperty="Opacity" From="0" To="1" BeginTime="0:0:1.45" Duration="0:0:0.7" />
+                            <DoubleAnimation Storyboard.TargetName="MainShift" Storyboard.TargetProperty="Y" From="18" To="0" BeginTime="0:0:1.45" Duration="0:0:0.8">
+                                <DoubleAnimation.EasingFunction><QuinticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+            </Grid.Triggers>
         </Grid>
     </Grid>
 </Window>

@@ -12,6 +12,22 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         SourceInitialized += (_, _) => ApplyGlass();
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is System.ComponentModel.INotifyPropertyChanged old) old.PropertyChanged -= OnVmChanged;
+            if (e.NewValue is System.ComponentModel.INotifyPropertyChanged vm) vm.PropertyChanged += OnVmChanged;
+        };
+    }
+
+    /// <summary>Transition douce à chaque changement de page : fondu + léger glissement vers le haut.</summary>
+    private void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != "CurrentPage") return;
+        var ease = new System.Windows.Media.Animation.QuinticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        PageHost.BeginAnimation(OpacityProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
+        PageShift.BeginAnimation(TranslateTransform.YProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
     }
 
     [DllImport("dwmapi.dll")]

@@ -92,85 +92,133 @@
     <!-- ================================================================ ACCUEIL -->
     <DataTemplate DataType="{x:Type vm:HomeViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+            <StackPanel MaxWidth="1180" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding Greeting}" Style="{StaticResource Muted}" FontSize="15" Margin="0,4,0,0" />
                 <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Components.Headline, TargetNullValue=Bienvenue, FallbackValue=Bienvenue}" />
-                <TextBlock Style="{StaticResource PageSubtitle}" Text="{Binding Components.Subline}" />
+                <TextBlock Text="{Binding Components.OneLine}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,26" />
 
-                <WrapPanel>
-                    <Border Style="{StaticResource Tile}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="330" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- État de santé : anneau -->
+                    <Border Style="{StaticResource Card}" Padding="26" Margin="0">
                         <StackPanel>
-                            <TextBlock Text="Température CPU" Style="{StaticResource Muted}" />
-                            <TextBlock Text="{Binding Sensors.CpuTemp}" FontSize="30" FontWeight="SemiBold"
+                            <TextBlock Text="État de santé" Style="{StaticResource Muted}" HorizontalAlignment="Center" />
+                            <Grid Width="200" Height="200" Margin="0,16,0,14" HorizontalAlignment="Center">
+                                <ctl:ScoreRing Value="{Binding Diagnostic.Score}" Thickness="16"
+                                               RingBrush="{Binding Diagnostic.ScoreLevel, Converter={StaticResource SeverityBrush}}" />
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding Diagnostic.Score}" FontFamily="{StaticResource DisplayFont}" FontSize="56" FontWeight="Bold"
+                                               HorizontalAlignment="Center"
+                                               Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}" />
+                                    <TextBlock Text="sur 100" Style="{StaticResource Muted}" HorizontalAlignment="Center"
+                                               Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}" />
+                                    <TextBlock Text="—" FontSize="48" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"
+                                               Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding Diagnostic.Verdict}" TextWrapping="Wrap" TextTrimming="None" TextAlignment="Center" Margin="0,0,0,16"
+                                       Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}" />
+                            <TextBlock Text="Pas encore analysé. L'analyse dure environ 30 secondes et ne modifie rien."
+                                       Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" TextAlignment="Center" Margin="0,0,0,16"
+                                       Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                            <TextBlock Text="{Binding Diagnostic.Message}" Style="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="None"
+                                       Margin="0,0,0,10" Visibility="{Binding Diagnostic.IsBusy, Converter={StaticResource BoolVis}}" />
+                            <Button Style="{StaticResource AccentButton}" Command="{Binding RunDiagnosticCommand}" HorizontalAlignment="Center" Padding="26,10" Margin="0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0" />
+                                    <TextBlock Text="Analyser le PC" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Actions principales -->
+                    <UniformGrid Grid.Column="2" Columns="2" Rows="2">
+                        <Button Style="{StaticResource ActionCard}" Command="{Binding GoCommand}" CommandParameter="Intervention">
+                            <StackPanel>
+                                <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="White" FontSize="19" HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Intervention complète" FontSize="17" FontWeight="SemiBold" Margin="0,14,0,4" />
+                                <TextBlock Text="Tout l'atelier en un clic, avec rapport PDF pour le client." Style="{StaticResource Muted}"
+                                           TextWrapping="Wrap" TextTrimming="None" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ActionCard}" Command="{Binding GoCommand}" CommandParameter="Nettoyage" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Foreground="White" FontSize="19" HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Nettoyage 1 clic" FontSize="17" FontWeight="SemiBold" Margin="0,14,0,4" />
+                                <TextBlock Text="Faire de la place et alléger Windows, sans risque." Style="{StaticResource Muted}"
+                                           TextWrapping="Wrap" TextTrimming="None" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ActionCard}" Command="{Binding GoCommand}" CommandParameter="Pilotes" Margin="0,0,14,0">
+                            <StackPanel>
+                                <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE964;" Style="{StaticResource Icon}" Foreground="White" FontSize="19" HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Pilotes" FontSize="17" FontWeight="SemiBold" Margin="0,14,0,4" />
+                                <TextBlock Text="Mises à jour officielles des fabricants." Style="{StaticResource Muted}"
+                                           TextWrapping="Wrap" TextTrimming="None" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ActionCard}" Command="{Binding GoCommand}" CommandParameter="Composants" Margin="0">
+                            <StackPanel>
+                                <Border Style="{StaticResource IconBadge}">
+                                    <TextBlock Text="&#xE950;" Style="{StaticResource Icon}" Foreground="White" FontSize="19" HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Composants" FontSize="17" FontWeight="SemiBold" Margin="0,14,0,4" />
+                                <TextBlock Text="Fiche du matériel, santé des disques." Style="{StaticResource Muted}"
+                                           TextWrapping="Wrap" TextTrimming="None" FontSize="13" />
+                            </StackPanel>
+                        </Button>
+                    </UniformGrid>
+                </Grid>
+
+                <!-- Températures en direct -->
+                <UniformGrid Columns="4" Margin="0,18,0,0">
+                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,0">
+                        <StackPanel>
+                            <TextBlock Text="Processeur" Style="{StaticResource Muted}" FontSize="12.5" />
+                            <TextBlock Text="{Binding Sensors.CpuTemp}" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold"
                                        Foreground="{Binding Sensors.CpuTempSeverity, Converter={StaticResource SeverityBrush}, ConverterParameter=text}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Tile}">
+                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,0">
                         <StackPanel>
-                            <TextBlock Text="Température GPU" Style="{StaticResource Muted}" />
-                            <TextBlock Text="{Binding Sensors.GpuTemp}" FontSize="30" FontWeight="SemiBold"
+                            <TextBlock Text="Carte graphique" Style="{StaticResource Muted}" FontSize="12.5" />
+                            <TextBlock Text="{Binding Sensors.GpuTemp}" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold"
                                        Foreground="{Binding Sensors.GpuTempSeverity, Converter={StaticResource SeverityBrush}, ConverterParameter=text}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Tile}">
+                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,0">
                         <StackPanel>
-                            <TextBlock Text="Charge CPU" Style="{StaticResource Muted}" />
-                            <TextBlock Text="{Binding Sensors.CpuLoad}" FontSize="30" FontWeight="SemiBold" />
+                            <TextBlock Text="Charge du processeur" Style="{StaticResource Muted}" FontSize="12.5" />
+                            <TextBlock Text="{Binding Sensors.CpuLoad}" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Tile}">
+                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0">
                         <StackPanel>
-                            <TextBlock Text="Puissance CPU" Style="{StaticResource Muted}" />
-                            <TextBlock Text="{Binding Sensors.CpuPower}" FontSize="30" FontWeight="SemiBold" />
+                            <TextBlock Text="Consommation" Style="{StaticResource Muted}" FontSize="12.5" />
+                            <TextBlock Text="{Binding Sensors.CpuPower}" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" />
                         </StackPanel>
                     </Border>
-                </WrapPanel>
+                </UniformGrid>
 
-                <TextBlock Text="{Binding Components.OneLine}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,14" />
-
-                <WrapPanel Margin="0,0,0,12">
-                    <Button Style="{StaticResource AccentButton}" Command="{Binding RunDiagnosticCommand}" Content="Analyser le PC" />
-                    <Button Command="{Binding GoCommand}" CommandParameter="Nettoyage" Content="Nettoyage 1 clic" />
-                    <Button Command="{Binding GoCommand}" CommandParameter="Pilotes" Content="Pilotes" />
-                    <Button Command="{Binding GoCommand}" CommandParameter="Intervention" Content="Intervention complète" />
-                    <Button Command="{Binding GoCommand}" CommandParameter="Composants" Content="Fiche matérielle" />
-                </WrapPanel>
-
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
-                            <TextBlock DockPanel.Dock="Right" FontSize="26" FontWeight="Bold"
-                                       Foreground="{Binding Diagnostic.ScoreLevel, Converter={StaticResource SeverityBrush}}"
-                                       Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}">
-                                <Run Text="{Binding Diagnostic.Score, Mode=OneWay}" /><Run Text=" / 100" FontSize="14" />
-                            </TextBlock>
-                            <StackPanel>
-                                <TextBlock Text="État du PC" FontSize="16" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Diagnostic.Verdict}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None"
-                                           Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}" />
-                                <TextBlock Text="Cliquez sur « Analyser le PC » : les problèmes trouvés s'affichent ici avec un bouton « Résoudre » (environ 30 s, rien n'est modifié)."
-                                           Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None"
-                                           Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
-                                <TextBlock Text="{Binding Diagnostic.Message}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None"
-                                           Visibility="{Binding Diagnostic.IsBusy, Converter={StaticResource BoolVis}}" />
-                            </StackPanel>
-                        </DockPanel>
-                        <TextBlock Text="Aucun problème : tout est en ordre." Foreground="{StaticResource OkBrush}"
-                                   Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}"
-                                   Tag="{Binding Diagnostic.Problems.Count}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Diagnostic.Problems.Count}" Value="0">
-                                            <Setter Property="Opacity" Value="1" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                    <Setter Property="Opacity" Value="0" />
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                <!-- Problèmes à traiter -->
+                <StackPanel Margin="0,22,0,0" Visibility="{Binding Diagnostic.Problems.Count, Converter={StaticResource CountVis}}">
+                    <TextBlock Text="À traiter" Style="{StaticResource SectionTitle}" />
+                    <Border Style="{StaticResource Card}">
                         <ItemsControl ItemsSource="{Binding Diagnostic.Problems}" ItemTemplate="{StaticResource FindingRow}" />
-                    </StackPanel>
-                </Border>
+                    </Border>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

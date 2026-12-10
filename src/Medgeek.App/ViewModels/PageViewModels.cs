@@ -39,6 +39,8 @@ public sealed partial class HomeViewModel : ObservableObject
     public ComponentsViewModel Components { get; }
     public DiagnosticViewModel Diagnostic { get; }
 
+    public string Greeting => DateTime.Now.Hour switch { < 5 => "Bonsoir", < 18 => "Bonjour", _ => "Bonsoir" };
+
     /// <summary>Lance le diagnostic depuis l'accueil (les problèmes s'affichent ici avec leur bouton « Résoudre »).</summary>
     [RelayCommand]
     private async Task RunDiagnosticAsync()
