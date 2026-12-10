@@ -48,7 +48,7 @@ public sealed class PowerService
         var active = key.GetValue("ActivePowerScheme") as string;
         foreach (var sub in key.GetSubKeyNames())
         {
-            if (!Guid.TryParse(sub, out var id)) continue;
+            if (!Guid.TryParse(sub, out var id) || PowerPlans.Overlays.Contains(id)) continue;
             using var k = key.OpenSubKey(sub);
             var name = ResolveName(k?.GetValue("FriendlyName") as string) ?? id.ToString();
             list.Add(new PowerPlan(id, name, string.Equals(active, sub, StringComparison.OrdinalIgnoreCase)));
@@ -83,8 +83,15 @@ public sealed class PowerService
         var existing = List().FirstOrDefault(p => p.Id == template || p.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
         if (existing is not null)
         {
-            await Run($"/setactive {existing.Id}", ct);
-            return existing.Id;
+            try
+            {
+                await Run($"/setactive {existing.Id}", ct);
+                return existing.Id;
+            }
+            catch (InvalidOperationException) when (existing.Id == template)
+            {
+                // Modèle masqué non activable directement : on en crée une copie.
+            }
         }
         var r = await Run($"-duplicatescheme {template}", ct);
         var id = PowerPlans.ParseDuplicated(r.Output) ?? throw new InvalidOperationException("Windows n'a pas créé le mode d'alimentation.");

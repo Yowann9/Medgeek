@@ -53,6 +53,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Intervention", "", () => Intervention ??= new InterventionViewModel(services, this)),
             new("Diagnostic", "", () => Diagnostic),
             new("Composants", "", () => Components),
+            new("Détails du PC", "\uE946", () => Details),
             new("Capteurs", "", () => new SensorsViewModel(Hub)),
             new("Nettoyage", "", () => Cleanup),
             new("Logiciels", "", () => Software),

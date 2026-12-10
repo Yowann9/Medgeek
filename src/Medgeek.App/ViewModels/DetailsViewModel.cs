@@ -27,7 +27,8 @@ public sealed class DiskCard
         var r = d.Reliability;
         var info = new List<InfoRow>();
         if (r?.Temperature is int t) info.Add(new("Température", $"{t} °C" + (r.TemperatureMax is int tm ? $" (maximum constructeur {tm} °C)" : "")));
-        if (r?.WearPercent is int w) info.Add(new("Usure (SSD)", $"{w} % — durée de vie restante environ {100 - w} %"));
+        var hdd = d.Attributes.Any(a => a.Id == 3); // temps de mise en rotation : disque dur à plateaux
+        if (r?.WearPercent is int w && !hdd) info.Add(new("Usure (SSD)", $"{w} % — durée de vie restante environ {100 - w} %"));
         if (r?.PowerOnHours is long h) info.Add(new("Heures d'utilisation", $"{h:N0} h (≈ {h / 24.0 / 365:0.0} an(s) allumé)".Replace(' ', ' ')));
         if (r?.StartStopCycles is long c) info.Add(new("Démarrages", $"{c:N0}".Replace(' ', ' ')));
         if (r?.ReadErrorsUncorrected is long re) info.Add(new("Erreurs de lecture non corrigées", re.ToString()));
@@ -108,7 +109,7 @@ public sealed partial class DetailsViewModel : ObservableObject
                     new("Fréquence", $"{c.BaseClockMhz} MHz de base" + (c.MaxClockMhz > c.BaseClockMhz ? $", {c.MaxClockMhz} MHz annoncés" : "")),
                     new("Socket", c.Socket),
                     new("Famille / modèle / révision", $"{cpu.Family:X} / {cpu.Model:X} / {cpu.Stepping:X} (hexadécimal)"),
-                    new("Microcode", cpu.Microcode),
+                    new("Microcode", cpu.Microcode == "—" ? "non communiqué par Windows" : cpu.Microcode),
                     new("Cache L1", cpu.L1Kb > 0 ? Units.FormatBytes(cpu.L1Kb * 1024) : "—"),
                     new("Cache L2", Units.FormatBytes(c.L2CacheKb * 1024)),
                     new("Cache L3", Units.FormatBytes(c.L3CacheKb * 1024)),
@@ -167,7 +168,7 @@ public sealed partial class DetailsViewModel : ObservableObject
     private void FillNetwork()
     {
         NetworkSections.Clear();
-        foreach (var n in DetailsCollector.ReadNetwork().Where(n => n.Up || n.Type is "Wi-Fi" or "Ethernet (câble)"))
+        foreach (var n in DetailsCollector.ReadNetwork().Where(n => n.Type is "Wi-Fi" or "Ethernet (câble)" && !DetailsCollector.IsVirtualAdapter(n.Description)))
         {
             var rows = new List<InfoRow>
             {

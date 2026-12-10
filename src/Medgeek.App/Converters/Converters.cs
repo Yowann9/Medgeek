@@ -57,6 +57,20 @@ public sealed class EmptyToCollapsedConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>Objet non nul → Visible ; avec le paramètre « invert », visible si nul.</summary>
+public sealed class NullToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var visible = value is not null;
+        if (parameter as string == "invert") visible = !visible;
+        return visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Nombre > 0 → Visible, sinon Collapsed.</summary>
 public sealed class CountToVisibilityConverter : IValueConverter
 {

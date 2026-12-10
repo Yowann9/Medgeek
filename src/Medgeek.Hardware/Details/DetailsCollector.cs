@@ -195,12 +195,20 @@ public static class DetailsCollector
         return list.OrderByDescending(n => n.Up).ThenByDescending(n => n.Gateways.Count).ToList();
     }
 
+    /// <summary>Carte virtuelle (VPN, machines virtuelles, Tailscale…) : pas une vraie carte réseau du PC.</summary>
+    public static bool IsVirtualAdapter(string description)
+    {
+        var d = description.ToLowerInvariant();
+        return new[] { "virtual", "virtuel", "vpn", "tailscale", "wireguard", "hyper-v", "host-only", "vmware", "tap-", "loopback", "zerotier", "hamachi", "wi-fi direct", "bluetooth" }
+            .Any(d.Contains);
+    }
+
     private static string TypeText(NetworkInterfaceType t) => t switch
     {
         NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT => "Ethernet (câble)",
         NetworkInterfaceType.Wireless80211 => "Wi-Fi",
         NetworkInterfaceType.Ppp => "Modem / VPN",
-        _ => t.ToString(),
+        _ => "Virtuelle / VPN",
     };
 
     // ------------------------------------------------------------------ Windows

@@ -309,6 +309,35 @@ public sealed class AutoTestRunner
                 index++;
             }
 
+            // Onglets secondaires des nouvelles pages
+            async Task Tab(string pageTitle, Action select, string name)
+            {
+                try
+                {
+                    _main.SelectedItem = _main.Items.First(i => i.Title == pageTitle);
+                    select();
+                    await _window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    await Task.Delay(1200);
+                    var file = Path.Combine(OutputDirectory, $"{index:00}-{Sanitize(pageTitle)}-{Sanitize(name)}.png");
+                    Capture(file);
+                    Line($"Capture OK : {Path.GetFileName(file)}");
+                }
+                catch (Exception ex)
+                {
+                    Line($"Capture ÉCHEC pour « {pageTitle} / {name} » : {ex.Message}");
+                    AppLog.Error($"Test auto : onglet {pageTitle}/{name}", ex);
+                }
+                index++;
+            }
+            await Tab("Debloat", () => _main.Debloat.SelectedTab = "Profils", "Profils");
+            await Tab("Debloat", () => _main.Debloat.SelectedTab = "Alimentation", "Alimentation");
+            await Tab("Anti-adware", () => _main.Adware.SelectedTab = "Réparations", "Réparations");
+            foreach (var t in new[] { "Disques", "Réseau", "Windows" })
+                await Tab("Détails du PC", () => _main.Details.SelectedTab = t, t);
+            _main.Debloat.SelectedTab = "Réglages";
+            _main.Adware.SelectedTab = "Détections";
+            _main.Details.SelectedTab = "Processeur";
+
             ExportTextFiles();
         }
         catch (Exception ex)

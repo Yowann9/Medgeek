@@ -25,7 +25,8 @@ public static class ConnectionTester
 
         // 1. Carte réseau
         var nets = DetailsCollector.ReadNetwork();
-        var active = nets.FirstOrDefault(n => n.Up && n.Gateways.Count > 0);
+        var active = nets.FirstOrDefault(n => n.Up && n.Gateways.Count > 0 && !DetailsCollector.IsVirtualAdapter(n.Description))
+                     ?? nets.FirstOrDefault(n => n.Up && n.Gateways.Count > 0);
         if (active is null)
         {
             Report("Carte réseau", Severity.Critical, "Aucune carte connectée à un réseau (câble débranché, Wi-Fi coupé ou pilote absent).");
@@ -65,13 +66,14 @@ public static class ConnectionTester
         try
         {
             sw.Restart();
-            var text = await http.GetStringAsync("https://www.msftconnecttest.com/connecttest.txt", ct);
+            var text = await http.GetStringAsync("http://www.msftconnecttest.com/connecttest.txt", ct);
+            using (var https = await http.GetAsync("https://www.microsoft.com/", HttpCompletionOption.ResponseHeadersRead, ct)) { }
             Report("Accès aux sites (HTTPS)", text.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ? Severity.Ok : Severity.Warning,
                 text.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ? $"OK ({sw.ElapsedMilliseconds} ms)." : "Réponse inattendue : portail captif (hôtel, gare) ou proxy.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Report("Accès aux sites (HTTPS)", Severity.Critical, "Échec : " + ex.Message);
+            Report("Accès aux sites (HTTPS)", Severity.Critical, "Échec : " + (ex.InnerException?.Message ?? ex.Message));
         }
 
         // 6. IP publique

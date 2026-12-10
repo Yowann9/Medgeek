@@ -12,6 +12,14 @@ public static partial class PowerPlans
     public static readonly Guid PowerSaver = new("a1841308-3541-4fab-bc81-f71556f20b4a");
     public static readonly Guid Ultimate = new("e9a42b02-d5df-448d-aa00-03f14749eb61");
 
+    /// <summary>« Superpositions » du curseur d'alimentation de Windows : pas de vrais modes.</summary>
+    public static readonly HashSet<Guid> Overlays =
+    [
+        new("961cc777-2547-4f9d-8174-7d86181b8a7a"),
+        new("3af9b8d9-7c97-431d-ad78-34a8bfea439f"),
+        new("ded574b5-45a0-4f42-8737-46345c09c238"),
+    ];
+
     [GeneratedRegex(@"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s*(?:\((.*)\))?\s*(\*)?\s*$")]
     private static partial Regex LineRegex();
 

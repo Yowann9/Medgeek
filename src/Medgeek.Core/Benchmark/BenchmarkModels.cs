@@ -38,10 +38,10 @@ public sealed class BenchmarkRun
 public static class BenchmarkScoring
 {
     /// <summary>Version des scènes et des coefficients : des scores de versions différentes ne se comparent pas.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     public const double GraphicsFactor = 165.0;
-    public const double CpuFactor = 300.0;
+    public const double CpuFactor = 180.0;
     public const double GraphicsWeight = 0.85;
     public const double CpuWeight = 0.15;
 

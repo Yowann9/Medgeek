@@ -192,7 +192,7 @@
                                     <TextBlock Grid.Row="2" Text="Motif de la visite" Style="{StaticResource Muted}" VerticalAlignment="Top" Margin="0,8,0,0" />
                                     <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Problem, UpdateSourceTrigger=PropertyChanged}" Margin="0,3"
                                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" />
-                                    <TextBlock Grid.Row="3" Text="Remarques (rapport)" Style="{StaticResource Muted}" VerticalAlignment="Top" Margin="0,8,0,0" />
+                                    <TextBlock Grid.Row="3" Text="Remarques" Style="{StaticResource Muted}" VerticalAlignment="Top" Margin="0,8,0,0" />
                                     <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Margin="0,3"
                                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48"
                                              ToolTip="Imprimé dans le rapport. Modifiable après coup puis « Refaire le rapport »." />
@@ -256,7 +256,15 @@
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Profil de debloat" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" Margin="0,3" HorizontalAlignment="Left" MinWidth="240" />
+                                    <ListBox Grid.Column="1" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}"
+                                             Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}" Margin="0,3">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding}" FontSize="13" /></DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
                                     <TextBlock Grid.Row="1" Text="Durée du stress test" Style="{StaticResource Muted}" VerticalAlignment="Center" />
                                     <ListBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding StressDurations}" SelectedItem="{Binding SelectedStressDuration}"
                                              Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}" Margin="0,3">
@@ -2165,7 +2173,7 @@
                                     <Image Source="{Binding Preview}" Stretch="UniformToFill" />
                                     <TextBlock Text="L'aperçu de la scène apparaîtra ici pendant le test." Style="{StaticResource Muted}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                                               Visibility="{Binding Preview, Converter={StaticResource NullVis}, ConverterParameter=invert}" />
                                 </Grid>
                             </Viewbox>
                             <Border VerticalAlignment="Bottom" Background="#99000000" Padding="16,10" CornerRadius="0,0,16,16"
