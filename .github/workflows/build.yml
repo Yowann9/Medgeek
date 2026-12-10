@@ -33,7 +33,7 @@ jobs:
         run: dotnet test tests/Medgeek.Core.Tests/Medgeek.Core.Tests.csproj -c Release --no-build --logger "console;verbosity=normal"
 
       - name: Publication (exe unique, autonome, win-x64)
-        run: dotnet publish src/Medgeek.App/Medgeek.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+        run: dotnet publish src/Medgeek.App/Medgeek.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:BuildNumber=${{ github.run_number }} -o publish
 
       # Pilote de capteurs : installeur officiel de PawnIO (GPL, sources : github.com/namazso/PawnIO),
       # vérifié par empreinte SHA-256 puis placé dans tools\ à côté de l'exe.
@@ -55,6 +55,17 @@ jobs:
           $p = Start-Process -FilePath publish/Medgeek.exe -ArgumentList "--sample-report", "$PWD/rapport-exemple.pdf" -Wait -PassThru
           if (-not (Test-Path rapport-exemple.pdf)) { Get-Content rapport-exemple.pdf.erreur.txt -ErrorAction SilentlyContinue; throw "PDF d'exemple non généré (code $($p.ExitCode))" }
           Write-Host ("PDF d'exemple : {0:N0} octets" -f (Get-Item rapport-exemple.pdf).Length)
+
+      # Installeur « comme un vrai logiciel » : menu Démarrer, raccourci Bureau, désinstallation dans Paramètres Windows
+      - name: Installeur (Inno Setup)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DAppVersion=1.0.${{ github.run_number }}" packaging\Medgeek.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup : code $LASTEXITCODE" }
+          Get-Item installer\Medgeek-Setup.exe | Select-Object Name, Length
 
       - name: Contenu de la clé
         shell: pwsh
@@ -83,8 +94,13 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Medgeek build ${{ github.run_number }}
-          body: "Compilation automatique de ${{ github.sha }}"
+          body: |
+            **Medgeek 1.0.${{ github.run_number }}**
+            - `Medgeek-Setup.exe` : installation classique (menu Démarrer, raccourci sur le Bureau, désinstallation depuis les Paramètres de Windows).
+            - `Medgeek-win-x64.zip` : version portable pour clé USB.
+            Compilation de ${{ github.sha }}
           files: |
+            installer/Medgeek-Setup.exe
             Medgeek-win-x64.zip
             rapport-exemple.pdf
           make_latest: true

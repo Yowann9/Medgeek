@@ -73,7 +73,7 @@ public partial class App : Application
         var settings = SettingsStore.Load(paths.SettingsFile);
         _services = new AppServices(paths, settings);
 
-        CompatibilityCheck.LogAll();
+        _ = Task.Run(CompatibilityCheck.LogAll);
         var main = new MainViewModel(_services);
         var window = new MainWindow { DataContext = main };
         MainWindow = window;

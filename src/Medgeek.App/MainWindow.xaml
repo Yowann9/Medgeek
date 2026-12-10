@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Medgeek.App.ViewModels"
         Title="Medgeek — CLIC 58"
+        Icon="pack://application:,,,/Medgeek.png"
         Width="1360" Height="860" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         Background="Transparent"
@@ -77,10 +78,7 @@
                 Effect="{StaticResource GlassShadow}">
             <DockPanel Margin="12,16">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,4,0,26">
-                    <Border Width="36" Height="36" CornerRadius="11" Background="{StaticResource AccentGlass}">
-                        <TextBlock Text="&#xE95E;" Style="{StaticResource Icon}" Foreground="White"
-                                   HorizontalAlignment="Center" FontSize="18" />
-                    </Border>
+                    <Image Source="pack://application:,,,/Medgeek.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="Medgeek" FontSize="18" FontWeight="SemiBold" />
                         <TextBlock Text="par CLIC 58" Style="{StaticResource Muted}" FontSize="12" />
@@ -148,13 +146,9 @@
         <Grid x:Name="Splash" IsHitTestVisible="False" Background="#F20A0C10">
             <StackPanel x:Name="SplashContent" HorizontalAlignment="Center" VerticalAlignment="Center"
                         RenderTransformOrigin="0.5,0.5" Opacity="0">
-                <StackPanel.RenderTransform><ScaleTransform x:Name="SplashScale" ScaleX="0.86" ScaleY="0.86" /></StackPanel.RenderTransform>
-                <Grid Width="112" Height="112" HorizontalAlignment="Center">
-                    <Border CornerRadius="30" Background="{StaticResource AccentGlass}" Opacity="0.6" Effect="{StaticResource AccentGlow}" />
-                    <Border CornerRadius="30" Background="{StaticResource AccentGlass}">
-                        <TextBlock Text="&#xE95E;" Style="{StaticResource Icon}" Foreground="White" FontSize="54" HorizontalAlignment="Center" />
-                    </Border>
-                </Grid>
+                <StackPanel.RenderTransform><ScaleTransform x:Name="SplashScale" ScaleX="0.94" ScaleY="0.94" /></StackPanel.RenderTransform>
+                <Image Source="pack://application:,,,/Medgeek.png" Width="112" Height="112" HorizontalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality" Effect="{StaticResource AccentGlow}" />
                 <TextBlock Text="Medgeek" FontFamily="{StaticResource DisplayFont}" FontSize="44" FontWeight="SemiBold"
                            HorizontalAlignment="Center" Margin="0,26,0,2" />
                 <TextBlock Text="par CLIC 58" Style="{StaticResource Muted}" FontSize="15" HorizontalAlignment="Center" />
@@ -163,23 +157,23 @@
                 <EventTrigger RoutedEvent="Loaded">
                     <BeginStoryboard>
                         <Storyboard>
-                            <DoubleAnimation Storyboard.TargetName="SplashContent" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.7">
+                            <DoubleAnimation Storyboard.TargetName="SplashContent" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.3">
                                 <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                             </DoubleAnimation>
-                            <DoubleAnimation Storyboard.TargetName="SplashScale" Storyboard.TargetProperty="ScaleX" From="0.86" To="1" Duration="0:0:1.1">
+                            <DoubleAnimation Storyboard.TargetName="SplashScale" Storyboard.TargetProperty="ScaleX" From="0.94" To="1" Duration="0:0:0.6">
                                 <DoubleAnimation.EasingFunction><QuinticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                             </DoubleAnimation>
-                            <DoubleAnimation Storyboard.TargetName="SplashScale" Storyboard.TargetProperty="ScaleY" From="0.86" To="1" Duration="0:0:1.1">
+                            <DoubleAnimation Storyboard.TargetName="SplashScale" Storyboard.TargetProperty="ScaleY" From="0.94" To="1" Duration="0:0:0.6">
                                 <DoubleAnimation.EasingFunction><QuinticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                             </DoubleAnimation>
-                            <DoubleAnimation Storyboard.TargetName="Splash" Storyboard.TargetProperty="Opacity" From="1" To="0" BeginTime="0:0:1.5" Duration="0:0:0.55">
+                            <DoubleAnimation Storyboard.TargetName="Splash" Storyboard.TargetProperty="Opacity" From="1" To="0" BeginTime="0:0:0.55" Duration="0:0:0.35">
                                 <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
                             </DoubleAnimation>
                             <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Splash" Storyboard.TargetProperty="Visibility">
-                                <DiscreteObjectKeyFrame KeyTime="0:0:2.1" Value="{x:Static Visibility.Collapsed}" />
+                                <DiscreteObjectKeyFrame KeyTime="0:0:0.95" Value="{x:Static Visibility.Collapsed}" />
                             </ObjectAnimationUsingKeyFrames>
-                            <DoubleAnimation Storyboard.TargetName="MainLayout" Storyboard.TargetProperty="Opacity" From="0" To="1" BeginTime="0:0:1.45" Duration="0:0:0.7" />
-                            <DoubleAnimation Storyboard.TargetName="MainShift" Storyboard.TargetProperty="Y" From="18" To="0" BeginTime="0:0:1.45" Duration="0:0:0.8">
+                            <DoubleAnimation Storyboard.TargetName="MainLayout" Storyboard.TargetProperty="Opacity" From="0" To="1" BeginTime="0:0:0.5" Duration="0:0:0.45" />
+                            <DoubleAnimation Storyboard.TargetName="MainShift" Storyboard.TargetProperty="Y" From="14" To="0" BeginTime="0:0:0.5" Duration="0:0:0.6">
                                 <DoubleAnimation.EasingFunction><QuinticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                             </DoubleAnimation>
                         </Storyboard>

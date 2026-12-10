@@ -10,6 +10,20 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationIcon>..\..\packaging\art\Medgeek.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- Propriétés du fichier (clic droit > Propriétés > Détails) : un vrai logiciel identifié -->
+  <PropertyGroup>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
+    <Version>1.0.$(BuildNumber)</Version>
+    <FileVersion>1.0.$(BuildNumber).0</FileVersion>
+    <Product>Medgeek</Product>
+    <Company>CLIC 58</Company>
+    <Authors>CLIC 58</Authors>
+    <Copyright>© CLIC 58</Copyright>
+    <AssemblyTitle>Medgeek — maintenance et diagnostic de PC</AssemblyTitle>
+    <Description>Maintenance, diagnostic et optimisation de PC Windows</Description>
   </PropertyGroup>
 
   <!-- Publication : un seul .exe autonome, lançable depuis une clé USB sans installation -->
@@ -17,10 +31,19 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Ouverture rapide : pas de décompression à chaque lancement, code précompilé (ReadyToRun) -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>true</TieredPGO>
     <DebugType>embedded</DebugType>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Écran affiché instantanément par Windows pendant le chargement, puis icône de la fenêtre -->
+    <SplashScreen Include="splash.png" />
+    <Resource Include="Medgeek.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- CommunityToolkit.Mvvm : MIT — base MVVM (ObservableObject, commandes) -->
