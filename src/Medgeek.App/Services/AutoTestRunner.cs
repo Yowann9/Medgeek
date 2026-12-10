@@ -286,6 +286,26 @@ public sealed class AutoTestRunner
                 AppLog.Error("Test auto : benchmark", ex);
             }
 
+            // Compatibilité, nettoyage 1 clic (analyse seule), pilotes (recherche Windows Update, sans installer)
+            try
+            {
+                foreach (var c in CompatibilityCheck.Run()) Line($"Compatibilité : {c.Name} = {(c.Ok ? "OK" : "ABSENT")}");
+                await _main.Cleanup.Express.AnalyzeAsync();
+                Line($"Nettoyage 1 clic (analyse) : {_main.Cleanup.Express.Headline} — registre {_main.Cleanup.Express.Reg.Value}, démarrage {_main.Cleanup.Express.Boot.Value}");
+                await _main.Drivers.EnsureLoadedAsync();
+                var search = _main.Drivers.SearchCommand.ExecuteAsync(null);
+                await Task.WhenAny(search, Task.Delay(TimeSpan.FromMinutes(4)));
+                Line($"Pilotes : {_main.Drivers.Status} | {_main.Drivers.Updates.Count} mise(s) à jour : {string.Join(" ; ", _main.Drivers.Updates.Take(5).Select(u => u.Title))}");
+                Line($"Pilotes : sites officiels = {string.Join(", ", _main.Drivers.Sources.Select(x => x.Name))} ; {_main.Drivers.Installed.Count} pilote(s) installé(s) listé(s)");
+                Line($"Résoudre : {string.Join(" ; ", _main.Diagnostic.Problems.Select(p => $"{p.Id} → {FixService.For(p.Id)?.Label ?? "(aucun)"}"))}");
+                foreach (var d in _main.Details.Disks) Line($"Santé disque : {d.Model} = {d.HealthState} {d.HealthPercent} — {d.Lifetime} — {d.Explanation}");
+            }
+            catch (Exception ex)
+            {
+                Line($"Nouveautés ÉCHEC : {ex.Message}");
+                AppLog.Error("Test auto : nouveautés", ex);
+            }
+
             int index = 1;
             foreach (var item in _main.Items)
             {
@@ -332,11 +352,11 @@ public sealed class AutoTestRunner
             await Tab("Debloat", () => _main.Debloat.SelectedTab = "Profils", "Profils");
             await Tab("Debloat", () => _main.Debloat.SelectedTab = "Alimentation", "Alimentation");
             await Tab("Anti-adware", () => _main.Adware.SelectedTab = "Réparations", "Réparations");
-            foreach (var t in new[] { "Disques", "Réseau", "Windows" })
-                await Tab("Détails du PC", () => _main.Details.SelectedTab = t, t);
+            foreach (var t in new[] { "Processeur", "Disques", "Réseau", "Windows" })
+                await Tab("Composants", () => _main.Details.SelectedTab = t, t);
             _main.Debloat.SelectedTab = "Réglages";
             _main.Adware.SelectedTab = "Détections";
-            _main.Details.SelectedTab = "Processeur";
+            _main.Details.SelectedTab = "Résumé";
 
             ExportTextFiles();
         }

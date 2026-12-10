@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Medgeek.App.Services;
 using Medgeek.Cleanup;
+using Medgeek.Core;
 using Medgeek.Core.Formatting;
 using Medgeek.Core.Logging;
 using Medgeek.Core.Maintenance;
@@ -24,8 +25,10 @@ public sealed partial class CleanupViewModel : ObservableObject
         Startup = new StartupViewModel();
         Programs = new ProgramsViewModel();
         Registry = new RegistryViewModel(services);
+        Express = new ExpressCleanViewModel(Files, Registry, Startup);
         Tabs =
         [
+            new("Nettoyage 1 clic", Express),
             new("Fichiers inutiles", Files),
             new("Démarrage", Startup),
             new("Programmes", Programs),
@@ -34,6 +37,7 @@ public sealed partial class CleanupViewModel : ObservableObject
         _selectedTab = Tabs[0];
     }
 
+    public ExpressCleanViewModel Express { get; }
     public FilesCleanupViewModel Files { get; }
     public StartupViewModel Startup { get; }
     public ProgramsViewModel Programs { get; }
@@ -360,6 +364,9 @@ public sealed partial class RegistryViewModel : ObservableObject
 
     public ObservableCollection<IssueRow> Issues { get; } = [];
 
+    /// <summary>Nettoyage 1 clic : la confirmation a déjà été donnée.</summary>
+    public bool Unattended { get; set; }
+
     [ObservableProperty] private string _status =
         "Nettoyage prudent : uniquement les entrées dont le programme n'existe plus. Chaque correction est sauvegardée (.reg) avant.";
     [ObservableProperty] private bool _isBusy;
@@ -388,7 +395,7 @@ public sealed partial class RegistryViewModel : ObservableObject
     {
         var selected = Issues.Where(i => i.IsSelected).Select(i => i.Issue).ToList();
         if (selected.Count == 0) return;
-        if (MessageBox.Show($"Supprimer {selected.Count} entrée(s) orpheline(s) ?\nUne sauvegarde .reg est faite avant (bouton « Restaurer »).",
+        if (!Unattended && MessageBox.Show($"Supprimer {selected.Count} entrée(s) orpheline(s) ?\nUne sauvegarde .reg est faite avant (bouton « Restaurer »).",
                 "Registre", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         IsBusy = true;
         try
@@ -415,5 +422,143 @@ public sealed partial class RegistryViewModel : ObservableObject
         var n = await Task.Run(() => RegistryCleaner.Restore(last));
         await ScanAsync();
         Status = $"{n} sauvegarde(s) réimportée(s) depuis {last}.";
+    }
+}
+
+
+// =========================================================================================
+// Nettoyage 1 clic (façon Glary Utilities / CleanMyMac)
+// =========================================================================================
+
+/// <summary>Une tuile du nettoyage 1 clic.</summary>
+public sealed partial class ExpressTile : ObservableObject
+{
+    public ExpressTile(string glyph, string title) { Glyph = glyph; Title = title; }
+    public string Glyph { get; }
+    public string Title { get; }
+    [ObservableProperty] private string _value = "—";
+    [ObservableProperty] private string _detail = "";
+    [ObservableProperty] private Severity _state = Severity.Unknown;
+}
+
+public sealed partial class ExpressCleanViewModel : ObservableObject
+{
+    private readonly FilesCleanupViewModel _files;
+    private readonly RegistryViewModel _registry;
+    private readonly StartupViewModel _startup;
+
+    public ExpressCleanViewModel(FilesCleanupViewModel files, RegistryViewModel registry, StartupViewModel startup)
+    {
+        _files = files;
+        _registry = registry;
+        _startup = startup;
+        Junk = new ExpressTile("\uE74D", "Fichiers inutiles");
+        Reg = new ExpressTile("\uE9F5", "Registre");
+        Boot = new ExpressTile("\uE7E8", "Démarrage");
+        Tiles = [Junk, Reg, Boot];
+    }
+
+    public ExpressTile Junk { get; }
+    public ExpressTile Reg { get; }
+    public ExpressTile Boot { get; }
+    public IReadOnlyList<ExpressTile> Tiles { get; }
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(BigButtonText))] [NotifyCanExecuteChangedFor(nameof(GoCommand))]
+    private bool _isBusy;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(BigButtonText))] private bool _analyzed;
+    [ObservableProperty] private string _headline = "Un clic pour faire de la place et alléger Windows";
+    [ObservableProperty] private string _status =
+        "L'analyse ne modifie rien. Le nettoyage ne touche qu'aux catégories sans risque et sauvegarde le registre avant.";
+    private long _bytes;
+
+    public string BigButtonText => IsBusy ? "…" : Analyzed && (_bytes > 0 || _registry.Issues.Count > 0) ? "Nettoyer" : "Analyser";
+
+    private bool CanGo() => !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanGo))]
+    private async Task GoAsync()
+    {
+        if (Analyzed && (_bytes > 0 || _registry.Issues.Count > 0)) await CleanAsync();
+        else await AnalyzeAsync();
+    }
+
+    public async Task AnalyzeAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            Headline = "Analyse en cours…";
+            await _files.AnalyzeCommand.ExecuteAsync(null);
+            _bytes = _files.Categories.Where(c => c.IsSelected).Sum(c => c.Category.Analysis?.Bytes ?? 0);
+            Junk.Value = Units.FormatBytes(_bytes);
+            Junk.Detail = $"{_files.Categories.Count(c => c.IsSelected && (c.Category.Analysis?.Bytes ?? 0) > 0)} catégorie(s) : temporaires, caches, corbeille…";
+            Junk.State = _bytes > (1L << 30) ? Severity.Warning : Severity.Ok;
+
+            await _registry.ScanAsync();
+            Reg.Value = _registry.Issues.Count.ToString();
+            Reg.Detail = _registry.Issues.Count == 0 ? "Aucune entrée orpheline" : "entrée(s) de programmes disparus";
+            Reg.State = _registry.Issues.Count > 0 ? Severity.Warning : Severity.Ok;
+
+            _startup.RefreshCommand.Execute(null);
+            var active = _startup.Entries.Count(e => e.IsEnabled);
+            Boot.Value = active.ToString();
+            Boot.Detail = active > 8 ? "programmes au démarrage : en désactiver accélère Windows (onglet Démarrage)" : "programmes au démarrage";
+            Boot.State = active > 12 ? Severity.Warning : Severity.Ok;
+
+            Analyzed = true;
+            Headline = _bytes == 0 && _registry.Issues.Count == 0
+                ? "Rien à nettoyer : le PC est propre"
+                : $"{Units.FormatBytes(_bytes)} récupérables";
+            Status = "Cliquez sur « Nettoyer ». Le démarrage se règle dans l'onglet « Démarrage » (au cas par cas, réversible).";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Nettoyage 1 clic : analyse", ex);
+            Status = "Erreur : " + ex.Message;
+        }
+        finally { IsBusy = false; }
+    }
+
+    private async Task CleanAsync()
+    {
+        if (MessageBox.Show($"Nettoyer maintenant ?\n\n• {Units.FormatBytes(_bytes)} de fichiers inutiles (catégories sans risque)\n• {_registry.Issues.Count} entrée(s) orpheline(s) du registre (sauvegardées avant)",
+                "Nettoyage 1 clic", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        IsBusy = true;
+        try
+        {
+            Headline = "Nettoyage…";
+            long freed = 0;
+            if (_bytes > 0)
+            {
+                _files.Unattended = true;
+                await _files.CleanCommand.ExecuteAsync(null);
+                freed = _files.LastFreed;
+            }
+            var regCount = _registry.Issues.Count(i => i.IsSelected);
+            if (regCount > 0)
+            {
+                _registry.Unattended = true;
+                await _registry.FixCommand.ExecuteAsync(null);
+            }
+            Headline = $"Terminé : {Units.FormatBytes(freed)} libérés" + (regCount > 0 ? $", {regCount} entrée(s) du registre corrigée(s)" : "");
+            Status = "Le registre peut être restauré depuis l'onglet « Registre ».";
+            Junk.Value = Units.FormatBytes(0);
+            Junk.State = Severity.Ok;
+            Reg.Value = _registry.Issues.Count.ToString();
+            Reg.State = _registry.Issues.Count > 0 ? Severity.Warning : Severity.Ok;
+            _bytes = 0;
+            OnPropertyChanged(nameof(BigButtonText));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Nettoyage 1 clic", ex);
+            Status = "Erreur : " + ex.Message;
+        }
+        finally
+        {
+            _files.Unattended = false;
+            _registry.Unattended = false;
+            IsBusy = false;
+        }
     }
 }

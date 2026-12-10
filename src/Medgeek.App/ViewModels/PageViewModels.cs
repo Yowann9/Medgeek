@@ -25,14 +25,33 @@ public sealed record InfoSection(string Glyph, string Title, IReadOnlyList<InfoR
 
 public sealed partial class HomeViewModel : ObservableObject
 {
-    public HomeViewModel(SensorHub sensors, ComponentsViewModel components)
+    private readonly MainViewModel _main;
+
+    public HomeViewModel(SensorHub sensors, ComponentsViewModel components, DiagnosticViewModel diagnostic, MainViewModel main)
     {
         Sensors = sensors;
         Components = components;
+        Diagnostic = diagnostic;
+        _main = main;
     }
 
     public SensorHub Sensors { get; }
     public ComponentsViewModel Components { get; }
+    public DiagnosticViewModel Diagnostic { get; }
+
+    /// <summary>Lance le diagnostic depuis l'accueil (les problèmes s'affichent ici avec leur bouton « Résoudre »).</summary>
+    [RelayCommand]
+    private async Task RunDiagnosticAsync()
+    {
+        if (Diagnostic.RunCommand.IsRunning) return;
+        await Diagnostic.RunCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private void Go(string? page)
+    {
+        if (!string.IsNullOrEmpty(page)) _main.Navigate(page);
+    }
 }
 
 // ====================================================================================
@@ -58,6 +77,8 @@ public sealed partial class ComponentsViewModel : ObservableObject
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private string _headline = "Bienvenue dans Medgeek";
     [ObservableProperty] private string _subline = "Analyse du matériel en cours…";
+    /// <summary>Résumé d'une ligne pour l'accueil (processeur · carte graphique · mémoire · stockage).</summary>
+    [ObservableProperty] private string _oneLine = "";
 
     /// <summary>Charge la fiche si ce n'est pas déjà fait.</summary>
     public Task EnsureLoadedAsync() => _sheet is null && !IsBusy ? RefreshAsync() : Task.CompletedTask;
@@ -74,6 +95,12 @@ public sealed partial class ComponentsViewModel : ObservableObject
             var sheet = await Task.Run(() => _services.Inventory.Collect(psu));
             _sheet = sheet;
             Fill(sheet);
+            var parts = new List<string>();
+            if (sheet.Cpus.FirstOrDefault() is { } cpu) parts.Add(cpu.Name);
+            parts.AddRange(sheet.Gpus.Select(g => g.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Take(2));
+            if (sheet.TotalMemoryBytes > 0) parts.Add($"{Math.Round(sheet.TotalMemoryBytes / 1073741824.0):0} Go de mémoire");
+            if (sheet.Disks.Count > 0) parts.Add(string.Join(" + ", sheet.Disks.Select(d => Units.FormatBytes(d.SizeBytes))));
+            OneLine = string.Join("  ·  ", parts);
             Status = sheet.CollectionErrors.Count == 0
                 ? $"Analysé à {sheet.CollectedAt:HH:mm:ss}"
                 : $"Analysé à {sheet.CollectedAt:HH:mm:ss} — {sheet.CollectionErrors.Count} information(s) indisponible(s), voir le journal.";

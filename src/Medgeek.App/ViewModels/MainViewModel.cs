@@ -24,7 +24,24 @@ public sealed class NavItem
     public string Glyph { get; }
     /// <summary>Petite étiquette (ex. "Étape 2" pour un module pas encore développé).</summary>
     public string? Badge { get; }
-    public object Page => _page ??= _factory();
+    /// <summary>
+    /// Page créée à la première ouverture. Si elle ne peut pas démarrer (fonction de Windows retirée ou modifiée
+    /// par une mise à jour…), une page d'explication la remplace : le reste de Medgeek continue de fonctionner.
+    /// </summary>
+    public object Page => _page ??= Create();
+
+    private object Create()
+    {
+        try { return _factory(); }
+        catch (Exception ex)
+        {
+            Medgeek.Core.Logging.AppLog.Error($"Ouverture de la page « {Title} »", ex);
+            return new PlaceholderViewModel(Title,
+                $"Cette page n'a pas pu démarrer sur ce Windows ({ex.GetType().Name} : {ex.Message}). "
+                + "Le reste de Medgeek fonctionne normalement. Le détail est dans le dossier logs : envoyez-le pour une correction.",
+                "Indisponible");
+        }
+    }
 }
 
 public sealed partial class MainViewModel : ObservableObject
@@ -46,17 +63,18 @@ public sealed partial class MainViewModel : ObservableObject
         Uninstaller = new UninstallerViewModel(services);
         Utilities = new UtilitiesViewModel(services);
         Details = new DetailsViewModel(services, Components);
+        Drivers = new DriversViewModel(services, Components);
 
         Items =
         [
-            new("Accueil", "", () => new HomeViewModel(Hub, Components)),
+            new("Accueil", "", () => new HomeViewModel(Hub, Components, Diagnostic, this)),
             new("Intervention", "", () => Intervention ??= new InterventionViewModel(services, this)),
             new("Diagnostic", "", () => Diagnostic),
-            new("Composants", "", () => Components),
-            new("Détails du PC", "\uE946", () => Details),
+            new("Composants", "", () => Details),
             new("Capteurs", "", () => new SensorsViewModel(Hub)),
             new("Nettoyage", "", () => Cleanup),
             new("Logiciels", "", () => Software),
+            new("Pilotes", "\uE964", () => Drivers),
             new("Désinstallation", "\uE74D", () => Uninstaller),
             new("Utilitaires", "\uE90F", () => Utilities),
             new("Debloat", "", () => Debloat),
@@ -84,6 +102,7 @@ public sealed partial class MainViewModel : ObservableObject
     public UtilitiesViewModel Utilities { get; }
     public DetailsViewModel Details { get; }
     public InterventionViewModel? Intervention { get; private set; }
+    public DriversViewModel Drivers { get; }
     public ObservableCollection<NavItem> Items { get; }
     public string Version { get; }
 
@@ -109,6 +128,8 @@ public sealed partial class MainViewModel : ObservableObject
             _ = adw.EnsureScannedAsync();
         if (CurrentPage is InterventionViewModel iv)
             iv.RefreshHistory();
+        if (CurrentPage is DriversViewModel drv)
+            _ = drv.EnsureLoadedAsync();
         if (CurrentPage is DetailsViewModel det)
             _ = det.EnsureLoadedAsync();
         if (CurrentPage is UninstallerViewModel un)
@@ -126,6 +147,38 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenSettings() => SelectedItem = Items[^1];
+
+    /// <summary>Message de la dernière correction « Résoudre » (bandeau en haut de la fenêtre).</summary>
+    [ObservableProperty] private string _notice = "";
+
+    /// <summary>Bouton « Résoudre » d'un problème du diagnostic (Accueil et Diagnostic).</summary>
+    [RelayCommand]
+    private async Task FixAsync(Medgeek.Core.Finding? finding)
+    {
+        if (finding is null) return;
+        var msg = await FixService.ExecuteAsync(finding, this);
+        if (!string.IsNullOrWhiteSpace(msg)) Notice = msg;
+    }
+
+    [RelayCommand]
+    private void CloseNotice() => Notice = "";
+
+    /// <summary>Ouvre une page par son titre (et éventuellement un onglet : « Composants/Disques »).</summary>
+    public void Navigate(string target)
+    {
+        var parts = target.Split('/', 2);
+        var item = Items.FirstOrDefault(i => i.Title.Equals(parts[0], StringComparison.OrdinalIgnoreCase));
+        if (item is null) return;
+        SelectedItem = item;
+        if (parts.Length < 2) return;
+        switch (CurrentPage)
+        {
+            case DetailsViewModel d: d.SelectedTab = parts[1]; break;
+            case DebloatViewModel db: db.SelectedTab = parts[1]; break;
+            case AdwareViewModel a: a.SelectedTab = parts[1]; break;
+            case CleanupViewModel c when c.Tabs.FirstOrDefault(t => t.Label == parts[1]) is { } tab: c.SelectedTab = tab; break;
+        }
+    }
 
     private static PlaceholderViewModel Placeholder(string title, string description, string step) =>
         new(title, description, step);

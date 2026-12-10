@@ -57,6 +57,26 @@ public sealed class EmptyToCollapsedConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>Problème du diagnostic → texte du bouton « Résoudre ».</summary>
+public sealed class FixLabelConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is string id ? Medgeek.App.Services.FixService.For(id)?.Label ?? "" : "";
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Problème du diagnostic → bouton « Résoudre » visible s'il existe une correction.</summary>
+public sealed class FixVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is Medgeek.Core.Finding f && Medgeek.App.Services.FixService.HasFix(f) ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>Objet non nul → Visible ; avec le paramètre « invert », visible si nul.</summary>
 public sealed class NullToVisibilityConverter : IValueConverter
 {

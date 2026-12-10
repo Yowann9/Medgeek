@@ -73,6 +73,7 @@ public partial class App : Application
         var settings = SettingsStore.Load(paths.SettingsFile);
         _services = new AppServices(paths, settings);
 
+        CompatibilityCheck.LogAll();
         var main = new MainViewModel(_services);
         var window = new MainWindow { DataContext = main };
         MainWindow = window;
@@ -113,12 +114,25 @@ public partial class App : Application
         base.OnSessionEnding(e);
     }
 
+    private static DateTime _lastErrorBox = DateTime.MinValue;
+
+    /// <summary>
+    /// Une erreur dans une page ne doit jamais fermer Medgeek (ex. : composant de Windows modifié par une mise à jour).
+    /// On l'écrit dans le journal, on prévient dans le bandeau (sans fenêtre bloquante en rafale) et on continue.
+    /// </summary>
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         AppLog.Error("Erreur dans l'interface", e.Exception);
-        MessageBox.Show($"Une erreur est survenue, l'application continue :\n\n{e.Exception.Message}",
-            "Medgeek", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
+        var text = $"Une fonction a rencontré une erreur, Medgeek continue : {e.Exception.Message} (détail dans le dossier logs).";
+        if (Current?.MainWindow?.DataContext is MainViewModel main)
+        {
+            main.Notice = text;
+            return;
+        }
+        if ((DateTime.Now - _lastErrorBox).TotalSeconds < 10) return;
+        _lastErrorBox = DateTime.Now;
+        MessageBox.Show(text, "Medgeek", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private static bool IsAdministrator()

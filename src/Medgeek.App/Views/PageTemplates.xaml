@@ -63,6 +63,32 @@
         </Border>
     </DataTemplate>
 
+    <DataTemplate x:Key="FindingRow" DataType="{x:Type core:Finding}">
+        <Grid Margin="0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Ellipse Width="9" Height="9" VerticalAlignment="Top" Margin="0,6,0,0" HorizontalAlignment="Left"
+                     Fill="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" />
+                <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None"
+                           Visibility="{Binding Detail, Converter={StaticResource EmptyCollapsed}}" />
+                <TextBlock TextWrapping="Wrap" TextTrimming="None" FontSize="13" Foreground="{StaticResource AccentBrush}"
+                           Visibility="{Binding Suggestion, Converter={StaticResource EmptyCollapsed}}">
+                    <Run Text="→ " /><Run Text="{Binding Suggestion, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+            <Button Grid.Column="2" VerticalAlignment="Top" Margin="12,0,0,0" Padding="12,5"
+                    Content="{Binding Id, Converter={StaticResource FixLabel}}"
+                    Visibility="{Binding Converter={StaticResource FixVis}}"
+                    Command="{Binding DataContext.FixCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}" />
+        </Grid>
+    </DataTemplate>
+
     <!-- ================================================================ ACCUEIL -->
     <DataTemplate DataType="{x:Type vm:HomeViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -99,13 +125,52 @@
                     </Border>
                 </WrapPanel>
 
-                <TextBlock Style="{StaticResource SectionTitle}" Text="Matériel" Margin="0,8,0,10" />
-                <TextBlock Style="{StaticResource Muted}" Text="{Binding Components.Status}" Margin="0,0,0,10" />
-                <ItemsControl ItemsSource="{Binding Components.Sections}" ItemTemplate="{StaticResource InfoSectionCard}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
+                <TextBlock Text="{Binding Components.OneLine}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,4,0,14" />
+
+                <WrapPanel Margin="0,0,0,12">
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding RunDiagnosticCommand}" Content="Analyser le PC" />
+                    <Button Command="{Binding GoCommand}" CommandParameter="Nettoyage" Content="Nettoyage 1 clic" />
+                    <Button Command="{Binding GoCommand}" CommandParameter="Pilotes" Content="Pilotes" />
+                    <Button Command="{Binding GoCommand}" CommandParameter="Intervention" Content="Intervention complète" />
+                    <Button Command="{Binding GoCommand}" CommandParameter="Composants" Content="Fiche matérielle" />
+                </WrapPanel>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock DockPanel.Dock="Right" FontSize="26" FontWeight="Bold"
+                                       Foreground="{Binding Diagnostic.ScoreLevel, Converter={StaticResource SeverityBrush}}"
+                                       Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}">
+                                <Run Text="{Binding Diagnostic.Score, Mode=OneWay}" /><Run Text=" / 100" FontSize="14" />
+                            </TextBlock>
+                            <StackPanel>
+                                <TextBlock Text="État du PC" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Diagnostic.Verdict}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None"
+                                           Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}" />
+                                <TextBlock Text="Cliquez sur « Analyser le PC » : les problèmes trouvés s'affichent ici avec un bouton « Résoudre » (environ 30 s, rien n'est modifié)."
+                                           Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None"
+                                           Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                                <TextBlock Text="{Binding Diagnostic.Message}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None"
+                                           Visibility="{Binding Diagnostic.IsBusy, Converter={StaticResource BoolVis}}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="Aucun problème : tout est en ordre." Foreground="{StaticResource OkBrush}"
+                                   Visibility="{Binding Diagnostic.HasReport, Converter={StaticResource BoolVis}}"
+                                   Tag="{Binding Diagnostic.Problems.Count}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Diagnostic.Problems.Count}" Value="0">
+                                            <Setter Property="Opacity" Value="1" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                    <Setter Property="Opacity" Value="0" />
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Diagnostic.Problems}" ItemTemplate="{StaticResource FindingRow}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>
@@ -156,6 +221,99 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- ================================================================ PILOTES -->
+    <DataTemplate DataType="{x:Type vm:DriversViewModel}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Style="{StaticResource PageTitle}" Text="Pilotes" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Mises à jour de pilotes uniquement depuis des sources officielles : Windows Update (pilotes signés publiés par les fabricants) et les sites des fabricants. Aucun site tiers, aucun « updater »." />
+                <WrapPanel Margin="0,0,0,8">
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding SearchCommand}" Content="Rechercher les mises à jour" />
+                    <Button Command="{Binding InstallCommand}" Content="Installer la sélection"
+                            Visibility="{Binding Updates.Count, Converter={StaticResource CountVis}}" />
+                    <Button Command="{Binding CancelCommand}" Content="Arrêter" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" />
+                    <Button Command="{Binding BackupCommand}" Content="Sauvegarder tous les pilotes" ToolTip="Copie de secours sur la clé avant de toucher aux pilotes" />
+                    <Button Command="{Binding OpenDeviceManagerCommand}" Content="Gestionnaire de périphériques" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,12" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Updates}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:DriverUpdateRow}">
+                                <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding Result}" FontWeight="SemiBold" Margin="12,0,0,0"
+                                                   Foreground="{Binding State, Converter={StaticResource SeverityBrush}, ConverterParameter=text}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Sites officiels pour ce PC" Style="{StaticResource SectionTitle}" Margin="0,10,0,8" />
+                    <TextBlock Text="Les pilotes de carte graphique les plus récents (jeux) et les BIOS ne passent pas toujours par Windows Update : ils se téléchargent sur le site du fabricant."
+                               Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Sources}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Width="360" Padding="14,10" Margin="0,0,12,12">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Ouvrir" VerticalAlignment="Center"
+                                                Command="{Binding DataContext.OpenSourceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Why}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Pilotes installés (périphériques principaux)" Style="{StaticResource SectionTitle}" Margin="0,10,0,8" />
+                    <Border Style="{StaticResource Card}" Padding="14,10">
+                        <ItemsControl ItemsSource="{Binding Installed}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:InstalledDriverRow}">
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="170" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="260" />
+                                            <ColumnDefinition Width="100" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Category}" Style="{StaticResource Muted}" FontSize="12.5" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Device}" FontSize="12.5" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Version}" Style="{StaticResource Muted}" FontSize="12.5" />
+                                        <TextBlock Grid.Column="3" Text="{Binding DateText}" FontSize="12.5"
+                                                   Foreground="{Binding AgeSeverity, Converter={StaticResource SeverityBrush}, ConverterParameter=text}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </DataTemplate>
 
     <!-- ================================================================ INTERVENTION -->
     <DataTemplate DataType="{x:Type vm:InterventionViewModel}">
@@ -354,9 +512,9 @@
     <DataTemplate DataType="{x:Type vm:DetailsViewModel}">
         <DockPanel>
             <StackPanel DockPanel.Dock="Top">
-                <TextBlock Style="{StaticResource PageTitle}" Text="Détails du PC" />
+                <TextBlock Style="{StaticResource PageTitle}" Text="Composants" />
                 <TextBlock Style="{StaticResource PageSubtitle}"
-                           Text="Tout ce qu'il faut savoir avant d'intervenir : santé SMART des disques, processeur, réseau et test de connexion, licence et sécurité de Windows, batterie." />
+                           Text="Fiche du matériel, santé des disques (façon CrystalDiskInfo), processeur en détail, réseau et test de connexion, licence et sécurité de Windows, batterie." />
                 <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
                          Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ChipItem}" Margin="0,0,0,10">
                     <ListBox.ItemsPanel>
@@ -369,6 +527,11 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <WrapPanel Margin="0,0,0,8">
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding Components.CopySheetCommand}" Content="Copier la fiche"
+                            Visibility="{Binding ShowSummary, Converter={StaticResource BoolVis}}" />
+                    <Button Command="{Binding Components.CopySheetForResaleCommand}" Content="Copier pour une annonce"
+                            ToolTip="Sans le nom du PC ni les numéros de série"
+                            Visibility="{Binding ShowSummary, Converter={StaticResource BoolVis}}" />
                     <Button Command="{Binding RefreshCommand}" Content="Actualiser" />
                     <Button Style="{StaticResource AccentButton}" Command="{Binding TestConnectionCommand}" Content="Tester la connexion"
                             Visibility="{Binding ShowNetwork, Converter={StaticResource BoolVis}}" />
@@ -379,6 +542,17 @@
             </StackPanel>
 
             <Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowSummary, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Components.Status}" Margin="0,0,0,10" />
+                        <ItemsControl ItemsSource="{Binding Components.Sections}" ItemTemplate="{StaticResource InfoSectionCard}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowCpu, Converter={StaticResource BoolVis}}">
                     <ItemsControl ItemsSource="{Binding CpuSections}" ItemTemplate="{StaticResource InfoSectionCard}">
                         <ItemsControl.ItemsPanel>
@@ -393,11 +567,26 @@
                             <DataTemplate DataType="{x:Type vm:DiskCard}">
                                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,8">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Verdict}" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Right"
-                                                       Foreground="{Binding VerdictSeverity, Converter={StaticResource SeverityBrush}}" />
-                                            <TextBlock Text="{Binding Model}" FontSize="16" FontWeight="SemiBold" />
-                                        </DockPanel>
+                                        <TextBlock Text="{Binding Model}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="170" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border CornerRadius="12" Padding="12,10" Margin="0,0,16,0"
+                                                    Background="{Binding VerdictSeverity, Converter={StaticResource SeverityBrush}}">
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <TextBlock Text="État de santé" Foreground="#E6000000" FontSize="12" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{Binding HealthState}" Foreground="#F0000000" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{Binding HealthPercent}" Foreground="#F0000000" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Durée de vie restante" Style="{StaticResource Muted}" FontSize="12" />
+                                                <TextBlock Text="{Binding Lifetime}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" Margin="0,0,0,6" />
+                                                <TextBlock Text="{Binding Explanation}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                            </StackPanel>
+                                        </Grid>
                                         <ItemsControl ItemsSource="{Binding Info}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:InfoRow}">
@@ -598,25 +787,6 @@
     </DataTemplate>
 
     <!-- ================================================================ DIAGNOSTIC -->
-    <DataTemplate x:Key="FindingRow" DataType="{x:Type core:Finding}">
-        <Grid Margin="0,4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="20" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Ellipse Width="9" Height="9" VerticalAlignment="Top" Margin="0,6,0,0" HorizontalAlignment="Left"
-                     Fill="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
-            <StackPanel Grid.Column="1">
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" />
-                <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None"
-                           Visibility="{Binding Detail, Converter={StaticResource EmptyCollapsed}}" />
-                <TextBlock TextWrapping="Wrap" TextTrimming="None" FontSize="13" Foreground="{StaticResource AccentBrush}"
-                           Visibility="{Binding Suggestion, Converter={StaticResource EmptyCollapsed}}">
-                    <Run Text="→ " /><Run Text="{Binding Suggestion, Mode=OneWay}" />
-                </TextBlock>
-            </StackPanel>
-        </Grid>
-    </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:DiagnosticViewModel}">
         <DockPanel>
@@ -739,6 +909,58 @@
     </DataTemplate>
 
     <!-- Fichiers inutiles -->
+    <DataTemplate DataType="{x:Type vm:ExpressCleanViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel HorizontalAlignment="Center" Margin="0,20,0,0">
+                <Button Command="{Binding GoCommand}" Width="190" Height="190" HorizontalAlignment="Center" Cursor="Hand">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <Ellipse x:Name="Ring" Fill="{StaticResource AccentBrush}" Opacity="0.95" />
+                                <Ellipse Margin="10" Stroke="#40FFFFFF" StrokeThickness="2" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Ring" Property="Fill" Value="{StaticResource AccentHoverBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <TextBlock Text="{Binding BigButtonText}" FontSize="28" FontWeight="Bold" Foreground="White" />
+                </Button>
+                <TextBlock Text="{Binding Headline}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,22,0,4"
+                           TextWrapping="Wrap" TextAlignment="Center" />
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" HorizontalAlignment="Center" TextAlignment="Center"
+                           TextWrapping="Wrap" TextTrimming="None" MaxWidth="720" Margin="0,0,0,20" />
+                <ItemsControl ItemsSource="{Binding Tiles}" HorizontalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ExpressTile}">
+                            <Border Style="{StaticResource Tile}" Width="260">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="16" Margin="0,0,8,0"
+                                                   Foreground="{StaticResource AccentHoverBrush}" />
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource Muted}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Value}" FontSize="30" FontWeight="SemiBold" Margin="0,6,0,0"
+                                               Foreground="{Binding State, Converter={StaticResource SeverityBrush}, ConverterParameter=text}" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:FilesCleanupViewModel}">
         <DockPanel>
             <StackPanel DockPanel.Dock="Top">

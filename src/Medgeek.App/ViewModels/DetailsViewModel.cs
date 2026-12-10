@@ -21,15 +21,23 @@ public sealed class DiskCard
     public DiskCard(DiskSmart d)
     {
         Model = d.Model;
-        var (sev, text) = SmartNames.Verdict(d.Attributes, d.Reliability);
-        Verdict = text;
+        Health = DiskHealth.Compute(d.Attributes, d.Reliability);
+        var sev = Health.Severity;
+        Verdict = Health.State switch
+        {
+            "Bon" => "Bon",
+            "Prudence" => "Prudence — défauts détectés, sauvegarder les données",
+            "Mauvais" => "Mauvais — remplacer le disque",
+            _ => "Inconnu — le disque ne renvoie pas de données SMART",
+        };
         VerdictSeverity = sev;
         var r = d.Reliability;
         var info = new List<InfoRow>();
         if (r?.Temperature is int t) info.Add(new("Température", $"{t} °C" + (r.TemperatureMax is int tm ? $" (maximum constructeur {tm} °C)" : "")));
-        var hdd = d.Attributes.Any(a => a.Id == 3); // temps de mise en rotation : disque dur à plateaux
-        if (r?.WearPercent is int w && !hdd) info.Add(new("Usure (SSD)", $"{w} % — durée de vie restante environ {100 - w} %"));
+        info.Insert(0, new("Type", Health.IsSsd ? "SSD" : "Disque dur (plateaux)"));
+        if (r?.WearPercent is int w && Health.IsSsd) info.Add(new("Usure (SSD)", $"{w} % — durée de vie restante environ {100 - w} %"));
         if (r?.PowerOnHours is long h) info.Add(new("Heures d'utilisation", $"{h:N0} h (≈ {h / 24.0 / 365:0.0} an(s) allumé)".Replace(' ', ' ')));
+        if (Health.WrittenTb is double tb) info.Add(new("Données écrites", $"{tb:0.0} To"));
         if (r?.StartStopCycles is long c) info.Add(new("Démarrages", $"{c:N0}".Replace(' ', ' ')));
         if (r?.ReadErrorsUncorrected is long re) info.Add(new("Erreurs de lecture non corrigées", re.ToString()));
         if (r?.WriteErrorsUncorrected is long we) info.Add(new("Erreurs d'écriture non corrigées", we.ToString()));
@@ -39,6 +47,11 @@ public sealed class DiskCard
     }
 
     public string Model { get; }
+    public DiskHealthResult Health { get; }
+    public string HealthPercent => Health.Percent is int p ? $"{p} %" : "—";
+    public string HealthState => Health.State;
+    public string Lifetime => Health.Lifetime;
+    public string Explanation => Health.Explanation;
     public string Verdict { get; }
     public Severity VerdictSeverity { get; }
     public IReadOnlyList<InfoRow> Info { get; }
@@ -61,10 +74,13 @@ public sealed partial class DetailsViewModel : ObservableObject
         _components = components;
     }
 
-    public IReadOnlyList<string> Tabs { get; } = ["Processeur", "Disques", "Réseau", "Windows", "Batterie"];
+    public ComponentsViewModel Components => _components;
+
+    public IReadOnlyList<string> Tabs { get; } = ["Résumé", "Processeur", "Disques", "Réseau", "Windows", "Batterie"];
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowCpu), nameof(ShowDisks), nameof(ShowNetwork), nameof(ShowWindows), nameof(ShowBattery))]
-    private string _selectedTab = "Processeur";
+    [NotifyPropertyChangedFor(nameof(ShowSummary), nameof(ShowCpu), nameof(ShowDisks), nameof(ShowNetwork), nameof(ShowWindows), nameof(ShowBattery))]
+    private string _selectedTab = "Résumé";
+    public bool ShowSummary => SelectedTab == "Résumé";
     public bool ShowCpu => SelectedTab == "Processeur";
     public bool ShowDisks => SelectedTab == "Disques";
     public bool ShowNetwork => SelectedTab == "Réseau";
