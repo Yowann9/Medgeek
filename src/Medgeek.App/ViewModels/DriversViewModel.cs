@@ -15,8 +15,9 @@ namespace Medgeek.App.ViewModels;
 
 public sealed partial class DriverUpdateRow : ObservableObject
 {
-    public DriverUpdateRow(DriverUpdateInfo info) { Info = info; }
+    public DriverUpdateRow(DriverUpdateInfo info, string reason) { Info = info; Reason = reason; }
     public DriverUpdateInfo Info { get; }
+    public string Reason { get; }
     public string Title => Info.Title;
     public string Detail => string.Join(" · ", new[]
     {
@@ -95,13 +96,18 @@ public sealed partial class DriversViewModel : ObservableObject
         try
         {
             Status = "Recherche sur Windows Update… (1 à 3 minutes)";
-            var list = await _wu.SearchAsync(_cts.Token);
+            var all = await _wu.SearchAsync(_cts.Token);
+            var (installed, missing) = await Task.Run(DriverUpdateService.HardwareState);
+            var list = all.Select(u => (u, r: DriverSources.Relevance(u, installed, missing))).Where(x => x.r.Show).ToList();
             Updates.Clear();
-            foreach (var u in list) Updates.Add(new DriverUpdateRow(u));
+            foreach (var (u, r) in list) Updates.Add(new DriverUpdateRow(u, r.Reason));
             Searched = true;
+            var hidden = all.Count - list.Count;
+            AppLog.Info($"Pilotes : {list.Count} utile(s) sur {all.Count} proposé(s) par Windows Update ({hidden} plus ancien(s) ou sans périphérique).");
             Status = list.Count == 0
                 ? "Tous les pilotes proposés par Windows Update sont à jour. Pour la carte graphique, le site du fabricant a souvent une version plus récente (liens ci-dessous)."
-                : $"{list.Count} pilote(s) plus récent(s) disponible(s). Cochez puis « Installer la sélection ».";
+                : $"{list.Count} pilote(s) utile(s) : absent(s) ou plus récent(s) que l'installé. Cochez puis « Installer la sélection »."
+                  + (hidden > 0 ? $" ({hidden} autre(s) proposé(s) par Windows Update écarté(s) : plus anciens ou pour un appareil absent.)" : "");
         }
         catch (OperationCanceledException) { Status = "Recherche annulée."; }
         catch (Exception ex)

@@ -77,3 +77,19 @@ public class DetailsTests
         Assert.Equal(Severity.Ok, ConnectionVerdict.ForLatency(20));
     }
 }
+
+public class PilotesTests
+{
+    private static Medgeek.Core.Details.DriverUpdateInfo U(string hw, DateTime? d) => new("id", "t", "m", "", "MEDIA", d, hw, 0);
+
+    [Fact]
+    public void Pertinence_des_pilotes()
+    {
+        var installed = new Dictionary<string, DateTime?> { ["HDAUDIO\\FUNC_01&VEN_10EC&DEV_0887"] = new DateTime(2020, 1, 1) };
+        var missing = new HashSet<string> { "PCI\\VEN_8086&DEV_A2A3&SUBSYS_86941043" };
+        Assert.False(Medgeek.Core.Details.DriverSources.Relevance(U("HDAUDIO\\FUNC_01&VEN_10EC&DEV_0887", new DateTime(2016, 6, 3)), installed, missing).Show);
+        Assert.True(Medgeek.Core.Details.DriverSources.Relevance(U("HDAUDIO\\FUNC_01&VEN_10EC&DEV_0887", new DateTime(2023, 6, 3)), installed, missing).Show);
+        Assert.True(Medgeek.Core.Details.DriverSources.Relevance(U("PCI\\VEN_8086&DEV_A2A3", new DateTime(2016, 1, 1)), installed, missing).Show);
+        Assert.False(Medgeek.Core.Details.DriverSources.Relevance(U("USB\\VID_05AC&PID_12A8", new DateTime(2025, 1, 1)), installed, missing).Show);
+    }
+}

@@ -88,6 +88,26 @@ public static class DriverSources
         return list;
     }
 
+    /// <summary>
+    /// Ne garder que les pilotes utiles, comme Driver Booster : périphérique sans pilote, ou pilote proposé plus récent
+    /// que celui installé. Les pilotes plus anciens ou destinés à un périphérique absent sont écartés.
+    /// </summary>
+    /// <param name="installed">Identifiant matériel (en majuscules) → date du pilote installé.</param>
+    /// <param name="missing">Identifiants matériels des périphériques sans pilote (code 28) ou en erreur.</param>
+    public static (bool Show, string Reason) Relevance(DriverUpdateInfo u, IReadOnlyDictionary<string, DateTime?> installed, IReadOnlySet<string> missing)
+    {
+        var id = u.HardwareId.Trim().ToUpperInvariant();
+        if (id.Length == 0) return (false, "");
+        static bool Match(string a, string b) => a.StartsWith(b, StringComparison.Ordinal) || b.StartsWith(a, StringComparison.Ordinal);
+        if (missing.Any(m => Match(m, id))) return (true, "Pilote absent : ce périphérique ne fonctionne pas correctement sans lui");
+        var dates = installed.Where(kv => Match(kv.Key, id)).Select(kv => kv.Value).ToList();
+        if (dates.Count == 0) return (false, "");
+        var current = dates.Max();
+        if (u.Date is DateTime d && (current is null || d.Date > current.Value.Date))
+            return (true, current is DateTime c ? $"Plus récent que le pilote installé (du {c:dd/MM/yyyy})" : "Plus récent que le pilote installé");
+        return (false, "");
+    }
+
     /// <summary>Résultat de l'installeur Windows Update (OperationResultCode).</summary>
     public static string ResultText(int code) => code switch
     {

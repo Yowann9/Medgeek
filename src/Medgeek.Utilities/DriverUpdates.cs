@@ -80,6 +80,37 @@ public sealed class DriverUpdateService
         return (code, reboot);
     }, ct);
 
+    /// <summary>Identifiants matériels des pilotes installés (→ date) et des périphériques sans pilote.</summary>
+    public static (Dictionary<string, DateTime?> Installed, HashSet<string> Missing) HardwareState()
+    {
+        var installed = new Dictionary<string, DateTime?>(StringComparer.Ordinal);
+        var missing = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            using (var s = new ManagementObjectSearcher("root\\cimv2", "SELECT HardWareID, DriverDate FROM Win32_PnPSignedDriver"))
+                foreach (ManagementObject o in s.Get())
+                    using (o)
+                    {
+                        if (o["HardWareID"] is not string hw || hw.Length == 0) continue;
+                        DateTime? date = null;
+                        if (o["DriverDate"] is string d && d.Length >= 8 &&
+                            DateTime.TryParseExact(d[..8], "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)) date = dt;
+                        var key = hw.ToUpperInvariant();
+                        if (!installed.TryGetValue(key, out var prev) || (date ?? DateTime.MinValue) > (prev ?? DateTime.MinValue)) installed[key] = date;
+                    }
+            using (var s = new ManagementObjectSearcher("root\\cimv2", "SELECT HardwareID, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0"))
+                foreach (ManagementObject o in s.Get())
+                    using (o)
+                    {
+                        if (o["ConfigManagerErrorCode"] is uint code && code == 22) continue; // désactivé volontairement
+                        if (o["HardwareID"] is string[] ids)
+                            foreach (var id in ids) missing.Add(id.ToUpperInvariant());
+                    }
+        }
+        catch (Exception ex) { AppLog.Warn("État des pilotes", ex); }
+        return (installed, missing);
+    }
+
     /// <summary>Pilotes installés des périphériques importants (hors pilotes génériques Microsoft).</summary>
     public static List<InstalledDriver> Installed()
     {

@@ -138,7 +138,7 @@ public sealed partial class DetailsViewModel : ObservableObject
             _cts = new CancellationTokenSource();
             var disks = await DetailsCollector.ReadDisksAsync(_cts.Token);
             Disks.Clear();
-            foreach (var d in disks) Disks.Add(new DiskCard(d));
+            foreach (var d in disks) Disks.Add(new DiskCard(WithSensors(d)));
 
             // Réseau
             FillNetwork();
@@ -179,6 +179,40 @@ public sealed partial class DetailsViewModel : ObservableObject
             Status = "Erreur : " + ex.Message;
         }
         finally { IsBusy = false; }
+    }
+
+    /// <summary>
+    /// Les compteurs de Windows renvoient souvent une usure de 0 % sur les SSD NVMe : on préfère les valeurs SMART
+    /// lues par les capteurs (durée de vie restante, heures, température), comme le diagnostic.
+    /// </summary>
+    private DiskSmart WithSensors(DiskSmart d)
+    {
+        try
+        {
+            static string N(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+            var key = N(d.Model);
+            var readings = _services.Sensors.Latest
+                .Where(r => r.Category == Medgeek.Core.Sensors.HardwareCategory.Storage && key.Length > 0
+                            && (N(r.HardwareName).Contains(key) || key.Contains(N(r.HardwareName))))
+                .ToList();
+            if (readings.Count == 0) return d;
+            double? life = readings.FirstOrDefault(r => r.Kind == Medgeek.Core.Sensors.SensorKind.Level && r.Name.Contains("Life", StringComparison.OrdinalIgnoreCase))?.Value;
+            double? hours = readings.FirstOrDefault(r => r.Name.Contains("Power On Hours", StringComparison.OrdinalIgnoreCase))?.Value;
+            double? temp = readings.Where(r => r.Kind == Medgeek.Core.Sensors.SensorKind.Temperature).Select(r => (double?)r.Value).FirstOrDefault();
+            var rel = d.Reliability ?? new ReliabilityInfo(d.Model, null, null, null, null, null, null, null);
+            rel = rel with
+            {
+                WearPercent = life is double l ? (int)Math.Round(100 - l) : rel.WearPercent,
+                PowerOnHours = hours is double h ? (long)h : rel.PowerOnHours,
+                Temperature = rel.Temperature ?? (temp is double t ? (int)Math.Round(t) : null),
+            };
+            return d with { Reliability = rel };
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn("Santé disque : capteurs", ex);
+            return d;
+        }
     }
 
     private void FillNetwork()

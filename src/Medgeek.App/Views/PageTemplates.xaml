@@ -255,6 +255,7 @@
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="None" />
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
+                                            <TextBlock Text="{Binding Reason}" Foreground="{StaticResource AccentHoverBrush}" FontSize="12.5" TextWrapping="Wrap" TextTrimming="None" />
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" Text="{Binding Result}" FontWeight="SemiBold" Margin="12,0,0,0"
                                                    Foreground="{Binding State, Converter={StaticResource SeverityBrush}, ConverterParameter=text}" />
@@ -544,7 +545,6 @@
             <Grid>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowSummary, Converter={StaticResource BoolVis}}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource Muted}" Text="{Binding Components.Status}" Margin="0,0,0,10" />
                         <ItemsControl ItemsSource="{Binding Components.Sections}" ItemTemplate="{StaticResource InfoSectionCard}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
