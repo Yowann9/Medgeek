@@ -39,7 +39,10 @@ public sealed class RepairService
             string finding = "";
             try { finding = Find(r.Kind); }
             catch (Exception ex) { AppLog.Warn($"Réparations : analyse {r.Kind}", ex); }
-            list.Add(r with { Finding = finding, Advised = finding.Length > 0 });
+            var advised = finding.Length > 0 && (r.Kind != RepairKind.BrowserPolicies || HasHijackPolicies());
+            if (r.Kind == RepairKind.BrowserPolicies && finding.Length > 0 && !advised)
+                finding += " (réglages d'optimisation, sans détournement : rien à faire)";
+            list.Add(r with { Finding = finding, Advised = advised });
         }
         return list;
     }
@@ -108,6 +111,18 @@ public sealed class RepairService
             default:
                 return "";
         }
+    }
+
+    private static bool HasHijackPolicies()
+    {
+        foreach (var (hive, _) in Hives())
+            foreach (var key in RepairCatalog.BrowserPolicyKeys)
+            {
+                using var k = hive.OpenSubKey(key);
+                if (k is null) continue;
+                if (k.GetValueNames().Concat(k.GetSubKeyNames()).Any(RepairCatalog.IsHijackPolicy)) return true;
+            }
+        return File.Exists(FirefoxPoliciesFile() ?? "");
     }
 
     private static IEnumerable<(RegistryKey Hive, string Name)> Hives() =>

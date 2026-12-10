@@ -148,6 +148,18 @@ public static class RepairCatalog
         return map;
     }
 
+    /// <summary>
+    /// Stratégies typiques d'un détournement de navigateur (page d'accueil, recherche, extensions forcées, proxy).
+    /// Les autres (souvent posées par un outil d'optimisation) sont signalées sans être conseillées.
+    /// </summary>
+    public static bool IsHijackPolicy(string name)
+    {
+        var n = name.ToLowerInvariant();
+        return n.StartsWith("homepage") || n.StartsWith("restoreonstartup") || n.StartsWith("defaultsearchprovider")
+               || n.StartsWith("newtabpage") || n.StartsWith("extensioninstallforcelist") || n.StartsWith("extensionsettings")
+               || n.StartsWith("proxy") || n is "searchengines" or "homepage" or "extensions" or "startpage";
+    }
+
     /// <summary>Doit-on retirer cette valeur de stratégie ? (non si posée par Medgeek avec la même donnée)</summary>
     public static bool ShouldRemovePolicy(string key, string name, IReadOnlyDictionary<string, HashSet<string>> kept) =>
         !(kept.TryGetValue(key, out var set) && set.Contains(name));

@@ -152,3 +152,14 @@ public class ReparationsTests
         Assert.False(AdwareRules.MatchesAny(mcafee.Programmes, "McAfee WebAdvisor"));
     }
 }
+
+public class DetournementTests
+{
+    [Theory]
+    [InlineData("HomepageLocation", true)]
+    [InlineData("ExtensionInstallForcelist", true)]
+    [InlineData("DefaultSearchProviderSearchURL", true)]
+    [InlineData("HubsSidebarEnabled", false)]
+    [InlineData("StartupBoostEnabled", false)]
+    public void Strategies_de_detournement(string name, bool hijack) => Assert.Equal(hijack, RepairCatalog.IsHijackPolicy(name));
+}
